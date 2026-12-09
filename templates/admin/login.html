@@ -11,7 +11,7 @@
     document.documentElement.dataset.theme = t;
   })();
 </script>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}"></head>
+<link rel="stylesheet" href="{{ asset('css/admin.css') }}"></head>
 <body class="auth">
   <form class="card" method="post">
     <div class="logo"><img src="{{ url_for('static', filename='img/logo-96.webp') }}" alt="" width="30" height="30"><span>Mesh<b>Maker</b> admin</span></div>

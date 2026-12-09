@@ -59,7 +59,7 @@
 <form id="delete-form" method="post" action="{{ url_for('admin_theme_delete', tid=t.id) }}" onsubmit="return confirm('Delete theme {{ t.name|e }} and its images?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"></form>
 {% endblock %}
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+<script src="{{ asset('js/admin.js') }}"></script>
 <script>
   // live preview of blur/dim while dragging the sliders
   document.querySelectorAll('input[type=range][data-var]').forEach(function (r) {

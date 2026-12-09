@@ -66,4 +66,4 @@
 </form>
 {% if editing %}<form id="delete-form" method="post" action="{{ url_for('admin_product_delete', pid=p.id) }}" onsubmit="return confirm('Delete {{ p.name|e }} for good?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"></form>{% endif %}
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('js/admin.js') }}"></script>{% endblock %}
