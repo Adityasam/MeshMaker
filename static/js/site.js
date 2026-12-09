@@ -196,6 +196,48 @@
       main.addEventListener('pointerleave', () => main.classList.remove('zoom'));
     }
   }
+  // full-screen photo viewer: opens on the main image, at the photo currently shown
+  const lb = $('#lightbox');
+  if (main && img && lb && lb.showModal) {
+    const track = $('.lb-track', lb), photos = $$('.lb-slide img', lb), count = photos.length;
+    const thumbs = $$('.thumbs button'), counter = $('.lb-n', lb);
+    let cur = 0, raf = 0;
+    const go = (i, smooth = true) => {
+      cur = (i + count) % count;
+      track.scrollTo({ left: cur * track.clientWidth, behavior: smooth && !reduceMotion ? 'smooth' : 'instant' });
+    };
+    const sync = () => {
+      raf = 0;
+      if (!track.clientWidth) return;
+      cur = Math.min(count - 1, Math.max(0, Math.round(track.scrollLeft / track.clientWidth)));
+      if (counter) counter.textContent = cur + 1;
+    };
+    track.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+    const open = () => {
+      photos.forEach(p => { if (!p.getAttribute('src')) p.src = p.dataset.src; });   // full-size photos load on first open
+      document.documentElement.classList.add('lb-open');
+      lb.showModal();
+      go(Math.max(0, thumbs.findIndex(b => b.classList.contains('on'))), false);
+      sync();
+    };
+    main.addEventListener('click', open);
+    main.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    $('.lb-close', lb).addEventListener('click', () => lb.close());
+    const prev = $('.lb-prev', lb), next = $('.lb-next', lb);
+    if (prev) prev.addEventListener('click', () => go(cur - 1));
+    if (next) next.addEventListener('click', () => go(cur + 1));
+    lb.addEventListener('keydown', e => {
+      if (count > 1 && e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+      if (count > 1 && e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+    });
+    // tapping the dark area around a photo closes the viewer
+    lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.contains('lb-slide')) lb.close(); });
+    lb.addEventListener('close', () => {
+      document.documentElement.classList.remove('lb-open');
+      if (thumbs[cur] && !thumbs[cur].classList.contains('on')) thumbs[cur].click();   // page shows the last photo viewed
+    });
+  }
+
   let chosenColor = $('.color-opt.on') ? $('.color-opt.on').dataset.color : '';
   $$('.color-opt').forEach(b => b.addEventListener('click', () => {
     $$('.color-opt').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });

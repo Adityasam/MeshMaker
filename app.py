@@ -236,6 +236,12 @@ def delete_image_files(name):
 
 
 @app.template_global()
+def asset(filename):
+    """Static URL with the file's mtime, so browsers and Cloudflare pick up new CSS/JS right after a change."""
+    return url_for('static', filename=filename, v=int(os.path.getmtime(os.path.join(app.static_folder, filename))))
+
+
+@app.template_global()
 def img_url(name, thumb=False):
     return url_for('media', filename=f"{name}{'_t' if thumb else ''}.webp")
 

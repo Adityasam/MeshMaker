@@ -4,11 +4,11 @@
 <div class="cols">
   <section class="card">
     <h3 style="margin-bottom: 10px">Items</h3>
-    <table><thead><tr><th>Product</th><th>Colour</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Line</th></tr></thead><tbody>
-    {% for i in o['items'] %}<tr><td><b>{{ i.name }}</b></td><td>{{ i.color or '—' }}</td><td class="num">{{ i.qty }}</td><td class="num">{{ i.price|money }}</td><td class="num">{{ i.line|money }}</td></tr>{% endfor %}
-    <tr><td colspan="4" class="num muted">Subtotal</td><td class="num">{{ o.subtotal|money }}</td></tr>
-    <tr><td colspan="4" class="num muted">Delivery</td><td class="num">{{ o.shipping|money if o.shipping else 'Free' }}</td></tr>
-    <tr><td colspan="4" class="num"><b>Total</b></td><td class="num"><b>{{ o.total|money }}</b></td></tr></tbody></table>
+    <table class="mcards"><thead><tr><th>Product</th><th>Colour</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Line</th></tr></thead><tbody>
+    {% for i in o['items'] %}<tr><td class="mc-title"><b>{{ i.name }}</b></td><td data-label="Colour">{{ i.color or '—' }}</td><td class="num" data-label="Qty">{{ i.qty }}</td><td class="num" data-label="Price">{{ i.price|money }}</td><td class="num mc-aside">{{ i.line|money }}</td></tr>{% endfor %}
+    <tr class="mc-sum mc-sum-first"><td colspan="4" class="num muted">Subtotal</td><td class="num">{{ o.subtotal|money }}</td></tr>
+    <tr class="mc-sum"><td colspan="4" class="num muted">Delivery</td><td class="num">{{ o.shipping|money if o.shipping else 'Free' }}</td></tr>
+    <tr class="mc-sum"><td colspan="4" class="num"><b>Total</b></td><td class="num"><b>{{ o.total|money }}</b></td></tr></tbody></table>
     {% if o.note %}<h3 style="margin: 22px 0 6px">Customer note</h3><p style="white-space: pre-line; margin: 0">{{ o.note }}</p>{% endif %}
   </section>
   <div style="display: grid; gap: 18px">
