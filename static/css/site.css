@@ -537,3 +537,32 @@ html.has-seasonal body { background: transparent; }
   position: fixed; left: 50%; top: 84px; z-index: 60; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px;
   background: var(--solid); color: var(--on-solid); font-size: 13px; font-weight: 600; box-shadow: var(--shadow); white-space: nowrap;
 }
+
+/* product page: full-screen photo viewer */
+html.lb-open { overflow: hidden; }
+.lightbox { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: rgba(8, 8, 10, .97); color: #fff; overflow: hidden; }
+.lightbox::backdrop { background: transparent; }
+.lightbox[open] { animation: lb-in .25s var(--ease); }
+@keyframes lb-in { from { opacity: 0; } }
+.lb-track { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+.lb-track::-webkit-scrollbar { display: none; }
+.lb-slide { flex: 0 0 100%; height: 100%; display: grid; place-items: center; padding: 64px 96px; scroll-snap-align: center; scroll-snap-stop: always; }
+.lb-slide img { max-width: 100%; max-height: calc(100dvh - 128px); object-fit: contain; border-radius: 12px; user-select: none; -webkit-user-drag: none; }
+.lb-btn { position: absolute; z-index: 2; width: 48px; height: 48px; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer; transition: background .2s, transform .2s var(--ease); }
+.lb-btn:hover { background: var(--accent); }
+.lb-btn:active { transform: scale(.92); }
+.lb-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.lb-btn svg { width: 22px; height: 22px; }
+.lb-close { top: 16px; right: 16px; }
+.lb-prev, .lb-next { top: 50%; margin-top: -24px; }
+.lb-prev { left: 24px; } .lb-next { right: 24px; }
+.lb-count { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px;
+  background: rgba(255, 255, 255, .12); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* phones and touch screens: photos go edge to edge and slide with a swipe */
+@media (max-width: 640px), (hover: none) {
+  .lb-slide { padding: 64px 0 60px; }
+  .lb-slide img { border-radius: 0; max-height: calc(100dvh - 124px); }
+  .lb-prev, .lb-next { display: none; }
+}
