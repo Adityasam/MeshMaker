@@ -151,18 +151,44 @@ tr.is-hidden .thumb, tr.is-hidden td:nth-child(2) b, tr.is-hidden td:nth-child(3
 /* [hidden] must win over .btn's display (e.g. "View" on hidden products) */
 [hidden] { display: none !important; }
 .toast { max-width: calc(100vw - 32px); text-align: center; border-radius: 14px; }
-/* phones: product list keeps photo, name, price, the show/hide switch and Edit */
+/* phones: admin tables become a stack of cards (one card per row) */
 @media (max-width: 640px) {
-  .products-table th:nth-child(3), .products-table td:nth-child(3),
-  .products-table th:nth-child(5), .products-table td:nth-child(5),
-  .products-table .view-link { display: none !important; }
-  .products-table td, .products-table th { padding: 10px 8px; }
-  .products-table .thumb { width: 44px; height: 44px; }
-  .products-table td:nth-child(1) { width: 52px !important; }
-  .products-table .switch-label { display: none; }
+  .card.mc-bare { background: none; box-shadow: none; padding: 0 !important; }
+  .table-wrap:has(> .mcards) { overflow: visible; }
+  .mcards, .mcards tbody { display: block; }
+  .mcards thead { display: none; }
+  .mcards tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 14px; margin-bottom: 10px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .mc-bare .mcards tr { border-color: transparent; box-shadow: var(--shadow); }
+  .mcards tr:last-child { margin-bottom: 0; }
+  .mcards td { display: block; padding: 0; border: 0; text-align: left; min-width: 0; width: auto !important; }
+  .mcards .mc-title { grid-column: 1; grid-row: 1; }
+  .mcards .mc-title.mc-wide { grid-column: 1 / -1; }
+  .mcards .mc-aside { grid-column: 2; grid-row: 1; text-align: right; }
+  .mcards td[data-label] { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; text-align: right; }
+  .mcards td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 13px; text-align: left; }
+  .mcards .mc-actions, .mcards .mc-switch { grid-column: 1 / -1; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--line); }
+  .mcards .mc-actions .row-actions { justify-content: flex-start; }
+  /* photo on the left */
+  .mcards.has-thumb tr { grid-template-columns: var(--mc-thumb, 56px) 1fr auto; }
+  .mcards.has-thumb .mc-thumb { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
+  .mcards.has-thumb .mc-title { grid-column: 2; }
+  .mcards.has-thumb .mc-aside { grid-column: 3; }
+  .mcards.has-thumb td[data-label] { grid-column: 2 / -1; }
+  /* show/hide switch and the buttons share the bottom row */
+  .mcards .mc-switch { grid-column: 1 / span 2; margin-right: -12px; padding-right: 12px; }  /* bridge the column gap so the divider is unbroken */
+  .mcards .mc-switch ~ .mc-actions { grid-column: 3; text-align: right; }
+  /* order totals: plain lines under the item cards */
+  .mcards tr.mc-sum { display: flex; justify-content: space-between; padding: 4px 2px; margin: 0; background: none; border: 0; box-shadow: none; }
+  .mcards tr.mc-sum-first { margin-top: 14px; }
+  .mcards tr.mc-sum td { text-align: left; }
+  .mcards tr.mc-sum td:last-child { text-align: right; }
+  /* categories: keep the sort links as a bar above the cards */
+  .mcards.mc-sortbar thead { display: block; margin-bottom: 8px; }
+  .mcards.mc-sortbar thead tr { display: flex; gap: 16px; padding: 0 4px; margin: 0; background: none; border: 0; box-shadow: none; }
+  .mcards.mc-sortbar th { padding: 4px 0; border: 0; }
+  .mcards.mc-sortbar th:empty { display: none; }
 }
-/* phones: the product name already opens the editor, so the Edit button can go */
-@media (max-width: 640px) { .products-table th:nth-child(7), .products-table td:nth-child(7) { display: none; } }
 
 /* seasonal theme editor: live look preview */
 .theme-preview { position: relative; height: 220px; border-radius: 12px; overflow: hidden; background: var(--placeholder); box-shadow: inset 0 0 0 1px var(--line); }

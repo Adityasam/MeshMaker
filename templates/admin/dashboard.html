@@ -10,10 +10,10 @@
 <div class="cols">
   <section class="card">
     <div class="top" style="margin-bottom: 8px"><h3>Latest orders</h3><a class="small" href="{{ url_for('admin_orders') }}">All orders →</a></div>
-    {% if orders %}<div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="num">Total</th></tr></thead><tbody>
+    {% if orders %}<div class="table-wrap"><table class="mcards"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="num">Total</th></tr></thead><tbody>
     {% for o in orders %}<tr onclick="location.href='{{ url_for('admin_order', oid=o.id) }}'" style="cursor: pointer">
-      <td><b>{{ o.ref }}</b><div class="small muted">{{ o.created_at[:16] }} UTC</div></td><td>{{ o.name }}</td>
-      <td><span class="pill {{ o.status }}">{{ o.status|capitalize }}</span></td><td class="num">{{ o.total|money }}</td></tr>{% endfor %}
+      <td class="mc-title"><b>{{ o.ref }}</b><div class="small muted">{{ o.created_at[:16] }} UTC</div></td><td data-label="Customer">{{ o.name }}</td>
+      <td class="mc-aside"><span class="pill {{ o.status }}">{{ o.status|capitalize }}</span></td><td class="num" data-label="Total">{{ o.total|money }}</td></tr>{% endfor %}
     </tbody></table></div>
     {% else %}<p class="empty">No orders yet. They'll show up here as soon as someone checks out.</p>{% endif %}
   </section>

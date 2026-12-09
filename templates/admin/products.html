@@ -6,15 +6,15 @@
   <a href="{{ url_for('admin_products', show='live') }}" class="{{ 'on' if show == 'live' }}">Live <span id="count-live">{{ counts.live }}</span></a>
   <a href="{{ url_for('admin_products', show='hidden') }}" class="{{ 'on' if show == 'hidden' }}">Hidden <span id="count-hidden">{{ counts.hidden }}</span></a>
 </div>
-<div class="card" style="padding: 8px 10px">
-{% if products %}<div class="table-wrap"><table class="products-table"><thead><tr><th></th><th>Name</th><th>Category</th><th class="num">Price</th><th class="num">Stock</th><th>In shop</th><th></th></tr></thead><tbody>
+<div class="card mc-bare" style="padding: 8px 10px">
+{% if products %}<div class="table-wrap"><table class="products-table mcards has-thumb"><thead><tr><th></th><th>Name</th><th>Category</th><th class="num">Price</th><th class="num">Stock</th><th>In shop</th><th></th></tr></thead><tbody>
 {% for p in products %}<tr class="{{ 'is-hidden' if not p.active }}" data-row="{{ p.id }}">
-  <td style="width: 64px">{% if p.images %}<img class="thumb" src="{{ img_url(p.images[0].file, True) }}" alt="">{% else %}<span class="thumb"></span>{% endif %}</td>
-  <td><a href="{{ url_for('admin_product_edit', pid=p.id) }}"><b>{{ p.name }}</b></a>{% if p.featured %} <span class="pill new">Featured</span>{% endif %}<div class="small muted">{{ p.images|length }} photo{{ '' if p.images|length == 1 else 's' }}</div></td>
-  <td>{{ p.category or '—' }}</td>
-  <td class="num">{{ p.price|money }}{% if p.compare_price %}<div class="small muted"><s>{{ p.compare_price|money }}</s></div>{% endif %}</td>
-  <td class="num">{{ '∞' if p.stock is none else p.stock }}</td>
-  <td>
+  <td class="mc-thumb" style="width: 64px">{% if p.images %}<img class="thumb" src="{{ img_url(p.images[0].file, True) }}" alt="">{% else %}<span class="thumb"></span>{% endif %}</td>
+  <td class="mc-title"><a href="{{ url_for('admin_product_edit', pid=p.id) }}"><b>{{ p.name }}</b></a>{% if p.featured %} <span class="pill new">Featured</span>{% endif %}<div class="small muted">{{ p.images|length }} photo{{ '' if p.images|length == 1 else 's' }}</div></td>
+  <td data-label="Category">{{ p.category or '—' }}</td>
+  <td class="num mc-aside">{{ p.price|money }}{% if p.compare_price %}<div class="small muted"><s>{{ p.compare_price|money }}</s></div>{% endif %}</td>
+  <td class="num" data-label="Stock">{{ '∞' if p.stock is none else p.stock }}</td>
+  <td class="mc-switch">
     <form class="active-form" method="post" action="{{ url_for('admin_product_active', pid=p.id) }}">
       <input type="hidden" name="csrf" value="{{ csrf_token() }}">
       <input type="hidden" name="active" value="{{ 0 if p.active else 1 }}">
@@ -24,7 +24,7 @@
       </button>
     </form>
   </td>
-  <td class="num" style="white-space: nowrap"><a class="btn ghost sm" href="{{ url_for('admin_product_edit', pid=p.id) }}">Edit</a> <a class="btn ghost sm view-link" href="{{ url_for('product', slug=p.slug) }}" target="_blank" {{ 'hidden' if not p.active }}>View ↗</a></td>
+  <td class="num mc-actions" style="white-space: nowrap"><a class="btn ghost sm" href="{{ url_for('admin_product_edit', pid=p.id) }}">Edit</a> <a class="btn ghost sm view-link" href="{{ url_for('product', slug=p.slug) }}" target="_blank" {{ 'hidden' if not p.active }}>View ↗</a></td>
 </tr>{% endfor %}</tbody></table></div>
 {% elif show %}<div class="empty"><h3>No {{ show }} products</h3><p>{{ 'Every product is visible in the shop.' if show == 'hidden' else 'All products are hidden right now.' }}</p><a class="btn ghost" href="{{ url_for('admin_products') }}">Show all products</a></div>
 {% else %}<div class="empty"><h3>No products yet</h3><p>Add your first 3D print to the store.</p><a class="btn accent" href="{{ url_for('admin_product_new') }}">+ Add product</a></div>{% endif %}
