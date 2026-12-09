@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Checkout — MeshMaker{% endblock %}
+{% block body %}
+<section class="page-head"><div class="wrap"><span class="kicker">Almost there</span><h1>Checkout</h1>
+  <p>No payment online — we'll confirm your order and arrange payment &amp; delivery with you directly.</p></div></section>
+<div class="wrap">
+  {% if errors %}<div class="alert" role="alert">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="checkout">
+    <form class="form-card" method="post" id="checkout-form">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="cart" id="cart-field">
+      <h3 style="margin-bottom: 18px">Your details</h3>
+      <div class="row-2">
+        <label class="field"><span>Full name</span><input name="name" required maxlength="120" autocomplete="name" value="{{ form.name if form }}"></label>
+        <label class="field"><span>Phone (WhatsApp)</span><input name="phone" required maxlength="40" autocomplete="tel" value="{{ form.phone if form }}"></label>
+      </div>
+      <label class="field"><span>Email</span><input name="email" type="email" required maxlength="200" autocomplete="email" value="{{ form.email if form }}"></label>
+      <label class="field"><span>Delivery address</span><textarea name="address" required maxlength="300" autocomplete="street-address" style="min-height: 90px">{{ form.address if form }}</textarea></label>
+      <label class="field"><span>Notes <span class="muted">(optional)</span></span><textarea name="note" maxlength="1000" placeholder="Gift message, preferred delivery time…" style="min-height: 80px">{{ form.note if form }}</textarea></label>
+      <button class="btn btn-accent btn-block" id="place-btn" type="submit">Place order {{ icon('arrow') }}</button>
+      <p class="muted" style="font-size: 13px; margin: 12px 0 0">By placing an order you agree to be contacted about it by phone, WhatsApp or email.</p>
+    </form>
+    <aside class="form-card summary">
+      <h3 style="margin-bottom: 8px">Order summary</h3>
+      <div id="summary-lines"><p class="muted">Loading…</p></div>
+      <div class="sum-total"><span>Subtotal</span><span id="sum-subtotal">—</span></div>
+      <div class="sum-total"><span>Delivery</span><span id="sum-shipping">—</span></div>
+      <div class="sum-total big"><span>Total</span><span id="sum-total">—</span></div>
+    </aside>
+  </div>
+</div>
+<script>window.SHIPPING = { fee: {{ ((store.shipping_fee or '0')|float * 100)|round|int }}, freeOver: {{ ((store.free_shipping_over or '0')|float * 100)|round|int }} };</script>
+{% endblock %}

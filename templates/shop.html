@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% from '_card.html' import product_card %}
+{% from '_icons.html' import icon %}
+{% block title %}{{ cat.name if cat else ('Search: ' ~ term if term else 'Shop') }} — MeshMaker{% endblock %}
+{% block body %}
+<section class="page-head">
+  <div class="wrap">
+    <span class="kicker reveal">{{ 'Category' if cat else 'The collection' }}</span>
+    <h1 class="reveal" style="--d:1">{% if term %}Results for “{{ term }}”{% elif cat %}{{ cat.name }}{% else %}Shop all prints{% endif %}</h1>
+    <p class="reveal" style="--d:2">{{ products|length }} design{{ '' if products|length == 1 else 's' }} · printed to order in your colour</p>
+  </div>
+</section>
+<section class="wrap" style="padding-bottom: 80px">
+  <form class="toolbar reveal" method="get" action="{{ url_for('shop') }}">
+    {% if term %}<input type="hidden" name="q" value="{{ term }}">{% endif %}
+    <label class="filter">
+      <span>Category</span>
+      <select class="select" name="category" aria-label="Category" onchange="this.form.submit()">
+        <option value="" {{ 'selected' if not cat }}>All</option>
+        {% for c in nav_categories %}<option value="{{ c.slug }}" {{ 'selected' if cat and cat.id == c.id }}>{{ c.name }} ({{ c.n }})</option>{% endfor %}
+      </select>
+    </label>
+    <label class="filter">
+      <span>Sort</span>
+      <select class="select" name="sort" aria-label="Sort" onchange="this.form.submit()">
+        {% for k, label in [('new', 'Newest'), ('price-asc', 'Price: low to high'), ('price-desc', 'Price: high to low'), ('name', 'Name')] %}
+        <option value="{{ k }}" {{ 'selected' if sort == k }}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button class="btn btn-ghost" type="submit">Apply</button></noscript>
+  </form>
+  {% if products %}
+  <div class="grid">{% for p in products %}{{ product_card(p, loop.index0 % 4) }}{% endfor %}</div>
+  {% else %}
+  <div class="empty reveal">{{ icon('search') }}<h3>Nothing here yet</h3>
+    <p>{% if term %}No prints match “{{ term }}”.{% else %}This category is still empty.{% endif %} Can't find it? We can print it for you.</p>
+    <a href="{{ url_for('custom') }}" class="btn btn-primary">Request a custom print {{ icon('arrow') }}</a></div>
+  {% endif %}
+</section>
+{% endblock %}

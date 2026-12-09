@@ -1,0 +1,28 @@
+{% macro product_card(p, d=0) -%}
+{%- set sold_out = p.stock is not none and p.stock <= 0 -%}
+<article class="card reveal tilt" style="--d: {{ d }}">
+  <a href="{{ url_for('product', slug=p.slug) }}" class="card-media" aria-label="{{ p.name }}">
+    {% if p.images %}
+      <img src="{{ img_url(p.images[0].file, True) }}" alt="{{ p.name }}" loading="lazy" decoding="async">
+      {% if p.images|length > 1 %}<img class="alt" src="{{ img_url(p.images[1].file, True) }}" alt="" loading="lazy" decoding="async">{% endif %}
+    {% else %}
+      <span class="noimg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg></span>
+    {% endif %}
+    {% if sold_out %}<span class="badge out">Sold out</span>
+    {% elif p.compare_price %}<span class="badge sale">-{{ ((1 - p.price / p.compare_price) * 100)|round|int }}%</span>
+    {% elif p.featured %}<span class="badge">Bestseller</span>{% endif %}
+  </a>
+  {% if not sold_out %}
+  <button class="card-quick" type="button" aria-label="Add {{ p.name }} to cart"
+          data-add='{{ {"id": p.id, "color": (p.colors|colors|first) or ""}|tojson }}'>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  {% endif %}
+  <a href="{{ url_for('product', slug=p.slug) }}" class="card-body">
+    {% if p.category %}<span class="card-cat">{{ p.category }}</span>{% endif %}
+    <span class="card-title">{{ p.name }}</span>
+    {% if p.colors %}<span class="swatches">{% for c in (p.colors|colors)[:6] %}<i class="swatch" style="background: {{ c|swatch }}" title="{{ c }}"></i>{% endfor %}</span>{% endif %}
+    <span class="card-price">{{ p.price|money }}{% if p.compare_price %} <s>{{ p.compare_price|money }}</s>{% endif %}</span>
+  </a>
+</article>
+{%- endmacro %}

@@ -1,0 +1,69 @@
+{% extends 'admin/base.html' %}{% block title %}{{ p.name or 'New product' }}{% endblock %}
+{% block body %}
+{% set editing = p.id is defined and p.id %}
+<div class="top">
+  <h1>{{ p.name if editing else 'New product' }}</h1>
+  <div style="display: flex; gap: 8px">
+    {% if editing and p.active %}<a class="btn ghost" href="{{ url_for('product', slug=p.slug) }}" target="_blank">View in store ↗</a>{% endif %}
+    <a class="btn ghost" href="{{ url_for('admin_products') }}">← All products</a>
+  </div>
+</div>
+<form method="post" enctype="multipart/form-data" id="product-form">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="image_order" id="image-order">
+  <div class="form-layout">
+    <div style="display: grid; gap: 18px">
+      <section class="card">
+        <label class="field"><span>Name</span><input name="name" required maxlength="120" value="{{ p.name or '' }}" placeholder="e.g. Twist Vase"></label>
+        <label class="field"><span>Short description</span><input name="short_desc" maxlength="200" value="{{ p.short_desc or '' }}" placeholder="One line shown under the title"></label>
+        <label class="field"><span>Full description</span><textarea name="description" maxlength="8000" placeholder="Details, care instructions, what's included…">{{ p.description or '' }}</textarea></label>
+      </section>
+      <section class="card">
+        <h3 style="margin-bottom: 14px">Photos <span class="muted small">— drag to reorder, the first one is the cover</span></h3>
+        <div class="images" id="images">
+          {% for im in p.images %}<div class="img-tile" draggable="true" data-id="{{ im.id }}"><img src="{{ img_url(im.file, True) }}" alt="">
+            <button type="button" class="del" data-del="{{ url_for('admin_image_delete', pid=p.id, iid=im.id) }}" aria-label="Delete photo">×</button></div>{% endfor %}
+        </div>
+        <label class="drop" id="drop">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <b>Drop photos here or click to upload</b><span class="small muted">JPG, PNG, WebP or HEIC-converted · resized automatically · up to 12 photos</span>
+          <input type="file" name="images" id="file-input" accept="image/*" multiple hidden>
+        </label>
+      </section>
+      <section class="card">
+        <h3 style="margin-bottom: 14px">Details</h3>
+        <div class="grid3">
+          <label class="field"><span>Material</span><input name="material" maxlength="80" value="{{ p.material or '' }}" placeholder="PLA, PETG, TPU…"></label>
+          <label class="field"><span>Size</span><input name="dimensions" maxlength="80" value="{{ p.dimensions or '' }}" placeholder="12 × 12 × 18 cm"></label>
+          <label class="field"><span>Print time</span><input name="print_time" maxlength="80" value="{{ p.print_time or '' }}" placeholder="6 hours"></label>
+        </div>
+        <label class="field"><span>Colours</span><input name="colors" maxlength="300" value="{{ p.colors or '' }}" placeholder="Matte Black, Silk Gold, White"><small>Comma separated. Customers pick one; words like black, gold, teal, marble or rainbow get a matching swatch.</small></label>
+      </section>
+    </div>
+    <div class="sticky" style="display: grid; gap: 18px">
+      <section class="card">
+        <h3 style="margin-bottom: 14px">Price</h3>
+        <label class="field"><span>Price</span><span class="prefix"><em>{{ store.currency }}</em><input name="price" required inputmode="decimal" value="{{ ('%.2f'|format(p.price / 100))|replace('.00', '') if p.price is number else (p.price or '') }}" placeholder="49"></span></label>
+        <label class="field"><span>"Was" price <span class="muted">(optional)</span></span><span class="prefix"><em>{{ store.currency }}</em><input name="compare_price" inputmode="decimal" value="{{ ('%.2f'|format(p.compare_price / 100))|replace('.00', '') if p.compare_price is number else (p.compare_price or '') }}" placeholder="69"></span><small>Shows a sale badge when higher than the price.</small></label>
+        <label class="field"><span>Stock</span><input name="stock" inputmode="numeric" value="{{ p.stock if p.stock is not none else '' }}" placeholder="Empty = made to order"><small>Leave empty if you print on demand.</small></label>
+      </section>
+      <section class="card">
+        <label class="field"><span>Category</span><select name="category_id"><option value="">— None —</option>
+          {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if p.category_id|string == c.id|string }}>{{ c.name }}</option>{% endfor %}</select>
+          <small><a href="{{ url_for('admin_categories') }}" style="text-decoration: underline">Manage categories</a></small></label>
+        <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if p.active }}> <span><b>Visible in store</b><br><span class="small muted">Untick to hide without deleting</span></span></label>
+        <label class="check"><input type="checkbox" name="featured" value="1" {{ 'checked' if p.featured }}> <span><b>Featured</b><br><span class="small muted">Shown on the home page</span></span></label>
+        <button class="btn accent" style="width: 100%; margin-top: 6px">{{ 'Save changes' if editing else 'Add product' }}</button>
+      </section>
+      {% if editing %}
+      <section class="card">
+        <h3 style="margin-bottom: 8px">Danger zone</h3><p class="small muted" style="margin-top: 0">Deletes the product and its photos. Past orders keep their details.</p>
+        <button class="btn danger" type="submit" form="delete-form" style="width: 100%">Delete product</button>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</form>
+{% if editing %}<form id="delete-form" method="post" action="{{ url_for('admin_product_delete', pid=p.id) }}" onsubmit="return confirm('Delete {{ p.name|e }} for good?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"></form>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}

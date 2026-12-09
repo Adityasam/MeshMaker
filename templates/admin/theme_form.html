@@ -1,0 +1,73 @@
+{% extends 'admin/base.html' %}{% block title %}{{ t.name }} · Seasonal themes{% endblock %}
+{% block body %}
+<div class="top">
+  <div><h1>{{ t.name }}</h1><span class="pill {{ {'live': 'completed', 'scheduled': 'confirmed', 'waiting': 'printing'}.get(t.state, 'off') }}" style="margin-top: 8px">{{ t.status }}</span></div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+    {% if t.images %}<a class="btn ghost" href="{{ url_for('home', preview_theme=t.id) }}" target="_blank">Preview on site ↗</a>{% endif %}
+    <a class="btn ghost" href="{{ url_for('admin_themes') }}">← All themes</a>
+  </div>
+</div>
+<form method="post" enctype="multipart/form-data" id="theme-form">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="image_order" id="image-order">
+  <div class="form-layout">
+    <div style="display: grid; gap: 18px">
+      <section class="card">
+        <h3 style="margin-bottom: 4px">Background images</h3>
+        <p class="small muted" style="margin: 0 0 14px">Wide landscape photos work best (they cover the whole screen). Drag to reorder; up to {{ max_images }}.</p>
+        <div class="images" id="images">
+          {% for im in t.images %}<div class="img-tile" draggable="true" data-id="{{ im.id }}"><img src="{{ img_url(im.file, True) }}" alt="">
+            <button type="button" class="del" data-del="{{ url_for('admin_theme_image_delete', tid=t.id, iid=im.id) }}" aria-label="Delete image">×</button></div>{% endfor %}
+        </div>
+        <label class="drop" id="drop">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <b>Drop images here or click to upload</b><span class="small muted">JPG, PNG or WebP · resized automatically</span>
+          <input type="file" name="images" id="file-input" accept="image/*" multiple hidden>
+        </label>
+      </section>
+      <section class="card">
+        <h3 style="margin-bottom: 12px">Look</h3>
+        <div class="theme-preview" id="theme-preview" style="--blur: {{ t.blur }}px; --dim: {{ (t.dim|int) / 100 }}">
+          {% if t.images %}<div class="tp-img" style="background-image: url('{{ img_url(t.images[0].file) }}')"></div>{% endif %}
+          <div class="tp-dim"></div>
+          <div class="tp-content"><b>Objects, printed layer by layer.</b><span>This is how text sits on top of the background.</span><i class="tp-card"></i></div>
+        </div>
+        <div class="grid3" style="margin-top: 16px">
+          <label class="field"><span>Blur <output id="blur-out">{{ t.blur }}</output>px</span><input type="range" name="blur" min="0" max="30" value="{{ t.blur }}" data-out="blur-out" data-var="--blur" data-unit="px"></label>
+          <label class="field"><span>Dim <output id="dim-out">{{ t.dim }}</output>%</span><input type="range" name="dim" min="0" max="90" value="{{ t.dim }}" data-out="dim-out" data-var="--dim" data-scale="0.01"><small>Higher = calmer background, easier to read.</small></label>
+          <label class="field"><span>Seconds per image</span><input type="number" name="interval" min="3" max="60" value="{{ t.interval }}"><small>Used when there are several images.</small></label>
+        </div>
+      </section>
+    </div>
+    <div class="sticky" style="display: grid; gap: 18px">
+      <section class="card">
+        <label class="field"><span>Name</span><input name="name" required maxlength="60" value="{{ t.name }}"></label>
+        <label class="check"><input type="checkbox" name="enabled" value="1" {{ 'checked' if t.enabled|int }}> <span><b>Switched on</b><br><span class="small muted">Shows on the site (within the dates below, if set)</span></span></label>
+        <div class="grid2">
+          <label class="field"><span>From <span class="muted">(optional)</span></span><input type="date" name="start_date" value="{{ t.start_date or '' }}"></label>
+          <label class="field"><span>Until <span class="muted">(optional)</span></span><input type="date" name="end_date" value="{{ t.end_date or '' }}"></label>
+        </div>
+        <button class="btn accent" style="width: 100%">Save theme</button>
+      </section>
+      <section class="card">
+        <h3 style="margin-bottom: 8px">Delete theme</h3><p class="small muted" style="margin-top: 0">Removes the theme and its images.</p>
+        <button class="btn danger" type="submit" form="delete-form" style="width: 100%">Delete theme</button>
+      </section>
+    </div>
+  </div>
+</form>
+<form id="delete-form" method="post" action="{{ url_for('admin_theme_delete', tid=t.id) }}" onsubmit="return confirm('Delete theme {{ t.name|e }} and its images?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"></form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+<script>
+  // live preview of blur/dim while dragging the sliders
+  document.querySelectorAll('input[type=range][data-var]').forEach(function (r) {
+    var box = document.getElementById('theme-preview'), out = document.getElementById(r.dataset.out);
+    r.addEventListener('input', function () {
+      out.textContent = r.value;
+      box.style.setProperty(r.dataset.var, r.dataset.scale ? r.value * r.dataset.scale : r.value + (r.dataset.unit || ''));
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% from '_card.html' import product_card %}
+{% from '_icons.html' import icon %}
+{% block body %}
+<section class="hero">
+  <div class="hero-blob" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="hero-copy">
+      <span class="eyebrow reveal"><i></i>Printing new designs every week</span>
+      <h1 class="reveal" style="--d:1">Objects, printed<br><span class="grad">layer by layer.</span></h1>
+      <p class="lead reveal" style="--d:2">Unique décor, desk gadgets and gifts — designed in-house and 3D printed to order in the colour you love. Got an idea? We'll print that too.</p>
+      <div class="hero-cta reveal" style="--d:3">
+        <a href="{{ url_for('shop') }}" class="btn btn-primary">Shop the collection {{ icon('arrow') }}</a>
+        <a href="{{ url_for('custom') }}" class="btn btn-ghost">Request a custom print</a>
+      </div>
+      <div class="hero-stats reveal" style="--d:4">
+        <div><b data-count="{{ count }}">{{ count }}</b><span>designs in store</span></div>
+        <div><b>0.12<small>mm</small></b><span>layer precision</span></div>
+        <div><b>100%</b><span>made to order</span></div>
+      </div>
+    </div>
+    <div class="hero-stage" id="hero-stage" aria-hidden="true">
+      <div class="stage-badge b1"><b>Twist Vase</b><div class="progress-ring"><span id="print-pct">0%</span><span class="bar"><i id="print-bar"></i></span></div></div>
+      <div class="stage-badge b2"><b>PLA · Silk finish</b>Layer <span id="print-layer">0</span> / 160</div>
+    </div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    {% for _ in range(2) %}{% for m in ['PLA', 'PETG', 'Silk PLA', 'TPU flex', 'Wood fill', 'Glow in the dark', 'Marble', 'Multi-colour'] %}<span>{{ m }}</span>{% endfor %}{% endfor %}
+  </div>
+</div>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><span class="kicker">Fresh off the build plate</span><h2>Featured prints</h2></div>
+      <a href="{{ url_for('shop') }}" class="link-arrow">View all {{ icon('arrow') }}</a>
+    </div>
+    {% if featured %}
+    <div class="grid">{% for p in featured %}{{ product_card(p, loop.index0 % 4) }}{% endfor %}</div>
+    {% else %}
+    <div class="empty reveal">{{ icon('cube') }}<h3>The printers are warming up</h3><p>New designs are on their way. Meanwhile, tell us what you'd like printed.</p><a href="{{ url_for('custom') }}" class="btn btn-primary">Request a custom print {{ icon('arrow') }}</a></div>
+    {% endif %}
+  </div>
+</section>
+
+{% if nav_categories %}
+<section class="section" style="padding-top: 0">
+  <div class="wrap">
+    <div class="section-head reveal"><div><span class="kicker">Browse</span><h2>Shop by category</h2></div></div>
+    <div class="cats">
+      {% for c in nav_categories %}
+      <a href="{{ url_for('shop', category=c.slug) }}" class="cat-tile reveal" style="--d: {{ loop.index0 % 4 }}">
+        <h3>{{ c.name }}</h3><span>{{ c.n }} design{{ '' if c.n == 1 else 's' }}</span>{{ icon('arrow') }}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" style="padding-top: 0">
+  <div class="wrap">
+    <div class="section-head reveal"><div><span class="kicker">How it works</span><h2>From filament to your door</h2></div></div>
+    <div class="steps">
+      <div class="step reveal"><div class="step-icon"><span class="layers"><i></i><i></i><i></i><i></i></span></div>
+        <h3>Pick a design</h3><p>Choose from our collection — or send us your own idea, sketch or model.</p></div>
+      <div class="step reveal" style="--d:1"><div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18M3 12h18"/></svg></div>
+        <h3>Choose your colour</h3><p>Every piece is printed to order in the material and colour you select.</p></div>
+      <div class="step reveal" style="--d:2"><div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></div>
+        <h3>Printed &amp; delivered</h3><p>We print, finish and quality-check each piece, then deliver it to you.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 0">
+  <div class="wrap">
+    <div class="cta reveal">
+      <div>
+        <span class="kicker">Custom orders</span>
+        <h2>Have an idea?<br>We'll print it.</h2>
+        <p>Name plates, replacement parts, cosplay props, gifts with a personal touch — tell us what you need and we'll send you a quote.</p>
+        <div style="margin-top: 28px"><a href="{{ url_for('custom') }}" class="btn btn-primary">Start a custom request {{ icon('arrow') }}</a></div>
+      </div>
+      <ul class="cta-list">
+        <li>{{ icon('check') }}Free quote, usually within a day</li>
+        <li>{{ icon('check') }}Send a photo, sketch or STL file link</li>
+        <li>{{ icon('check') }}PLA, PETG &amp; TPU available</li>
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/hero.js') }}"></script>{% endblock %}

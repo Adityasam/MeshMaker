@@ -1,0 +1,18 @@
+{% extends 'admin/base.html' %}{% block title %}Custom requests{% endblock %}
+{% block body %}
+<div class="top"><h1>Custom requests</h1></div>
+{% for r in reqs %}
+<form class="card" method="post" style="margin-bottom: 14px">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ r.id }}">
+  <div class="top" style="margin-bottom: 8px"><div><b style="font-size: 17px">{{ r.name }}</b> <span class="pill {{ r.status }}">{{ r.status|capitalize }}</span>
+    <div class="small muted"><a href="mailto:{{ r.email }}">{{ r.email }}</a>{% if r.phone %} · <a href="tel:{{ r.phone }}">{{ r.phone }}</a>{% endif %} · {{ r.created_at[:16] }} UTC</div></div></div>
+  <p style="white-space: pre-line; margin: 0 0 10px">{{ r.idea }}</p>
+  <p class="small muted" style="margin: 0 0 14px">{% if r.size %}Size: {{ r.size }} · {% endif %}{% if r.budget %}Budget: {{ r.budget }} · {% endif %}{% if r.link %}<a href="{{ r.link }}" target="_blank" rel="noopener nofollow" style="text-decoration: underline">Reference link ↗</a>{% endif %}</p>
+  <div class="grid2" style="align-items: end">
+    <label class="field" style="margin: 0"><span>Status</span><select name="status">{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if r.status == s }}>{{ s|capitalize }}</option>{% endfor %}</select></label>
+    <label class="field" style="margin: 0"><span>Note</span><input name="admin_note" value="{{ r.admin_note }}" placeholder="Quoted AED 120…"></label>
+  </div>
+  <button class="btn sm" style="margin-top: 12px">Save</button>
+</form>
+{% else %}<div class="card empty">No custom requests yet. Customers can send them from the “Custom prints” page.</div>{% endfor %}
+{% endblock %}

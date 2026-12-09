@@ -1,0 +1,34 @@
+{% extends 'admin/base.html' %}{% block title %}Seasonal themes{% endblock %}
+{% block body %}
+<div class="top"><div><h1>Seasonal themes</h1><p class="muted" style="margin: 6px 0 0">Background images shown softly blurred behind the whole shop, e.g. for Christmas or Diwali.</p></div></div>
+<div class="cols">
+  <section class="card" style="padding: 8px 10px">
+    {% if themes %}<div class="table-wrap"><table><thead><tr><th></th><th>Theme</th><th>Dates</th><th>Status</th><th></th></tr></thead><tbody>
+    {% for t in themes %}<tr>
+      <td style="width: 84px">{% if t.cover %}<img class="thumb" style="width: 72px; height: 48px" src="{{ img_url(t.cover, True) }}" alt="">{% else %}<span class="thumb" style="width: 72px; height: 48px"></span>{% endif %}</td>
+      <td><a href="{{ url_for('admin_theme_edit', tid=t.id) }}"><b>{{ t.name }}</b></a><div class="small muted">{{ t.n_images }} image{{ '' if t.n_images == 1 else 's' }}</div></td>
+      <td class="small">{% if t.start_date or t.end_date %}{{ t.start_date or '…' }} → {{ t.end_date or '…' }}{% else %}<span class="muted">Any time</span>{% endif %}</td>
+      <td><span class="pill {{ {'live': 'completed', 'scheduled': 'confirmed', 'waiting': 'printing'}.get(t.state, 'off') }}">{{ t.status }}</span></td>
+      <td class="num" style="white-space: nowrap">
+        <form method="post" action="{{ url_for('admin_theme_enabled', tid=t.id) }}" style="display: inline">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="enabled" value="{{ 0 if t.enabled else 1 }}">
+          <button class="btn ghost sm">{{ 'Switch off' if t.enabled else 'Switch on' }}</button></form>
+        <a class="btn ghost sm" href="{{ url_for('admin_theme_edit', tid=t.id) }}">Edit</a>
+      </td>
+    </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty"><h3>No themes yet</h3><p>Create one on the right, e.g. “Christmas”, and add a few festive images.</p></div>{% endif %}
+  </section>
+  <div style="display: grid; gap: 18px">
+    <form class="card" method="post">
+      <h3 style="margin-bottom: 14px">New theme</h3>
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label class="field"><span>Name</span><input name="name" required maxlength="60" placeholder="Christmas"></label>
+      <button class="btn accent">Create theme</button>
+    </form>
+    <section class="card small muted">
+      <b style="color: var(--ink)">How it works</b>
+      <p style="margin: 8px 0 0">The site shows the newest theme that is <b>switched on</b> and whose dates include today. Leave dates empty to show it until you switch it off, or set them (e.g. 20 Dec → 1 Jan) to schedule it in advance. With several images, they slowly cross-fade.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

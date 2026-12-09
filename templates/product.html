@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% from '_card.html' import product_card %}
+{% from '_icons.html' import icon %}
+{% block title %}{{ p.name }} — MeshMaker{% endblock %}
+{% block description %}{{ p.short_desc or p.description[:155] or p.name }}{% endblock %}
+{% block og %}{% if p.images %}<meta property="og:image" content="{{ url_for('media', filename=p.images[0].file ~ '.webp', _external=True) }}">{% endif %}{% endblock %}
+{% block body %}
+{% set sold_out = p.stock is not none and p.stock <= 0 %}
+<div class="wrap">
+  <div class="pdp">
+    <div class="gallery reveal">
+      <div class="gallery-main" id="gallery-main">
+        {% if p.images %}<img id="gallery-img" src="{{ img_url(p.images[0].file) }}" alt="{{ p.name }}">
+        {% else %}<span class="noimg">{{ icon('cube') }}</span>{% endif %}
+      </div>
+      {% if p.images|length > 1 %}
+      <div class="thumbs" role="list">
+        {% for im in p.images %}<button type="button" class="{{ 'on' if loop.first }}" data-src="{{ img_url(im.file) }}" aria-label="Photo {{ loop.index }}"><img src="{{ img_url(im.file, True) }}" alt="" loading="lazy"></button>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="pdp-info reveal" style="--d:1">
+      <div class="crumbs"><a href="{{ url_for('shop') }}">Shop</a>{% if p.category %} / <a href="{{ url_for('shop', category=p.category_slug) }}">{{ p.category }}</a>{% endif %}</div>
+      <h1>{{ p.name }}</h1>
+      <div class="pdp-price">{{ p.price|money }}{% if p.compare_price %}<s>{{ p.compare_price|money }}</s><span class="save">Save {{ (p.compare_price - p.price)|money }}</span>{% endif %}</div>
+      {% if p.short_desc %}<p class="pdp-short">{{ p.short_desc }}</p>{% endif %}
+
+      {% set colors = p.colors|colors %}
+      {% if colors %}
+      <div class="opt-label">Colour <span id="color-name">— {{ colors[0] }}</span></div>
+      <div class="color-opts" role="radiogroup" aria-label="Colour">
+        {% for c in colors %}<button type="button" class="color-opt {{ 'on' if loop.first }}" role="radio" aria-checked="{{ 'true' if loop.first else 'false' }}" data-color="{{ c }}"><i class="swatch" style="background: {{ c|swatch }}"></i>{{ c }}</button>{% endfor %}
+      </div>
+      {% endif %}
+
+      {% if p.stock is not none and not sold_out and p.stock <= 5 %}<p class="stock-note low">Only {{ p.stock }} left in stock</p>
+      {% elif p.stock is none %}<p class="stock-note">Printed to order · ships in 2–4 days</p>{% endif %}
+
+      <div class="buy-row">
+        <div class="qty"><button type="button" data-step="-1" aria-label="Fewer">−</button><input id="qty" type="number" min="1" max="{{ [p.stock, 50]|min if p.stock is not none else 50 }}" value="1" aria-label="Quantity"><button type="button" data-step="1" aria-label="More">+</button></div>
+        <button class="btn btn-accent" style="flex: 1" id="add-btn" data-id="{{ p.id }}" {{ 'disabled' if sold_out }}>{{ 'Sold out' if sold_out else 'Add to cart' }} {% if not sold_out %}{{ icon('bag') }}{% endif %}</button>
+      </div>
+
+      {% if p.material or p.dimensions or p.print_time %}
+      <div class="specs">
+        {% if p.material %}<div class="spec"><span>Material</span><b>{{ p.material }}</b></div>{% endif %}
+        {% if p.dimensions %}<div class="spec"><span>Size</span><b>{{ p.dimensions }}</b></div>{% endif %}
+        {% if p.print_time %}<div class="spec"><span>Print time</span><b>{{ p.print_time }}</b></div>{% endif %}
+      </div>
+      {% endif %}
+      {% if p.description %}<div class="desc">{{ p.description }}</div>{% endif %}
+      <div class="perks">
+        <div>{{ icon('check') }}Quality-checked by hand before shipping</div>
+        <div>{{ icon('check') }}Need a different size or colour? <a href="{{ url_for('custom') }}" style="text-decoration: underline">Ask us</a></div>
+      </div>
+    </div>
+  </div>
+
+  {% if related %}
+  <section style="padding-bottom: 80px">
+    <div class="section-head reveal"><div><span class="kicker">You may also like</span><h2>More prints</h2></div></div>
+    <div class="grid">{% for r in related %}{{ product_card(r, loop.index0) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

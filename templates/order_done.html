@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Order received — MeshMaker{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="done">
+    <div class="done-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
+    <h1>Thank you, {{ o.name.split()[0] }}!</h1>
+    <p class="muted" style="font-size: 18px">Your order is in. We'll contact you shortly on <b>{{ o.phone }}</b> to confirm payment and delivery.</p>
+    <div class="ref">{{ o.ref }}</div>
+    <div class="form-card" style="text-align: left">
+      {% for i in o['items'] %}<div class="sum-line"><div class="grow"><div class="name">{{ i.name }}</div><div class="meta">{{ i.color ~ ' · ' if i.color }}Qty {{ i.qty }}</div></div><b>{{ i.line|money }}</b></div>{% endfor %}
+      <div class="sum-total"><span>Subtotal</span><span>{{ o.subtotal|money }}</span></div>
+      <div class="sum-total"><span>Delivery</span><span>{{ o.shipping|money if o.shipping else 'Free' }}</span></div>
+      <div class="sum-total big"><span>Total</span><span>{{ o.total|money }}</span></div>
+    </div>
+    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 26px">
+      {% if whatsapp %}<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/{{ whatsapp }}?text={{ ('Hi! I just placed order ' ~ o.ref ~ ' on MeshMaker.')|urlencode }}">Chat with us on WhatsApp</a>{% endif %}
+      <a class="btn btn-ghost" href="{{ url_for('shop') }}">Keep shopping</a>
+    </div>
+  </div>
+</div>
+<canvas class="confetti" id="confetti"></canvas>
+<script>localStorage.removeItem('pn-cart');</script>
+{% endblock %}

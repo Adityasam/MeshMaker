@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Custom 3D printing — MeshMaker{% endblock %}
+{% block body %}
+<section class="page-head"><div class="wrap"><span class="kicker reveal">Custom orders</span>
+  <h1 class="reveal" style="--d:1">Tell us what to print</h1>
+  <p class="reveal" style="--d:2">Describe your idea and we'll get back to you with a quote — usually within a day.</p></div></section>
+<div class="wrap" style="max-width: 760px; padding-bottom: 80px">
+  {% if sent %}
+  <div class="form-card done" style="margin: 0 auto">
+    <div class="done-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
+    <h2>Request received!</h2><p class="muted">We'll review your idea and email you a quote soon.</p>
+    <a class="btn btn-primary" href="{{ url_for('shop') }}" style="margin-top: 12px">Browse the shop {{ icon('arrow') }}</a>
+  </div>
+  {% else %}
+  <form class="form-card reveal" method="post">
+    {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <div class="row-2">
+      <label class="field"><span>Name</span><input name="name" required maxlength="200" value="{{ form.name if form }}"></label>
+      <label class="field"><span>Email</span><input name="email" type="email" required maxlength="200" value="{{ form.email if form }}"></label>
+    </div>
+    <label class="field"><span>Phone <span class="muted">(optional)</span></span><input name="phone" maxlength="50" value="{{ form.phone if form }}"></label>
+    <label class="field"><span>What would you like printed?</span><textarea name="idea" required maxlength="3000" placeholder="e.g. A name plate for my desk, 20 cm wide, in matte black with white letters">{{ form.idea if form }}</textarea></label>
+    <div class="row-2">
+      <label class="field"><span>Approx. size <span class="muted">(optional)</span></span><input name="size" maxlength="200" placeholder="e.g. 10 × 10 × 15 cm" value="{{ form.size if form }}"></label>
+      <label class="field"><span>Budget <span class="muted">(optional)</span></span><input name="budget" maxlength="100" placeholder="e.g. {{ store.currency }} 100" value="{{ form.budget if form }}"></label>
+    </div>
+    <label class="field"><span>Link to a photo / model <span class="muted">(optional)</span></span><input name="link" type="url" maxlength="500" placeholder="Google Drive, Thingiverse, Printables…" value="{{ form.link if form }}"></label>
+    <button class="btn btn-accent btn-block" type="submit">Send request {{ icon('arrow') }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

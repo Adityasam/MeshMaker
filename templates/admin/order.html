@@ -1,0 +1,32 @@
+{% extends 'admin/base.html' %}{% block title %}{{ o.ref }}{% endblock %}
+{% block body %}
+<div class="top"><h1>{{ o.ref }} <span class="pill {{ o.status }}" style="vertical-align: middle">{{ o.status|capitalize }}</span></h1><a class="btn ghost" href="{{ url_for('admin_orders') }}">← All orders</a></div>
+<div class="cols">
+  <section class="card">
+    <h3 style="margin-bottom: 10px">Items</h3>
+    <table><thead><tr><th>Product</th><th>Colour</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Line</th></tr></thead><tbody>
+    {% for i in o['items'] %}<tr><td><b>{{ i.name }}</b></td><td>{{ i.color or '—' }}</td><td class="num">{{ i.qty }}</td><td class="num">{{ i.price|money }}</td><td class="num">{{ i.line|money }}</td></tr>{% endfor %}
+    <tr><td colspan="4" class="num muted">Subtotal</td><td class="num">{{ o.subtotal|money }}</td></tr>
+    <tr><td colspan="4" class="num muted">Delivery</td><td class="num">{{ o.shipping|money if o.shipping else 'Free' }}</td></tr>
+    <tr><td colspan="4" class="num"><b>Total</b></td><td class="num"><b>{{ o.total|money }}</b></td></tr></tbody></table>
+    {% if o.note %}<h3 style="margin: 22px 0 6px">Customer note</h3><p style="white-space: pre-line; margin: 0">{{ o.note }}</p>{% endif %}
+  </section>
+  <div style="display: grid; gap: 18px">
+    <section class="card">
+      <h3 style="margin-bottom: 10px">Customer</h3>
+      <p style="margin: 0 0 4px"><b>{{ o.name }}</b></p>
+      <p style="margin: 0 0 4px"><a href="mailto:{{ o.email }}">{{ o.email }}</a></p>
+      <p style="margin: 0 0 4px"><a href="tel:{{ o.phone }}">{{ o.phone }}</a></p>
+      <p style="margin: 0 0 14px; white-space: pre-line" class="muted">{{ o.address }}</p>
+      {% if whatsapp %}<a class="btn" style="background: #25d366; color: #fff" target="_blank" rel="noopener" href="https://wa.me/{{ whatsapp }}?text={{ ('Hi ' ~ o.name.split()[0] ~ ', thanks for your MeshMaker order ' ~ o.ref ~ '!')|urlencode }}">WhatsApp customer</a>{% endif %}
+      <p class="small muted" style="margin: 14px 0 0">Placed {{ o.created_at }} UTC</p>
+    </section>
+    <form class="card" method="post">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label class="field"><span>Status</span><select name="status">{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if o.status == s }}>{{ s|capitalize }}</option>{% endfor %}</select><small>Cancelling puts stocked items back in stock.</small></label>
+      <label class="field"><span>Internal note</span><textarea name="admin_note" style="min-height: 90px" placeholder="Payment received, tracking number…">{{ o.admin_note }}</textarea></label>
+      <button class="btn accent">Update order</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

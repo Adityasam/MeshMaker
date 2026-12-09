@@ -1,0 +1,14 @@
+{% extends 'admin/base.html' %}{% block title %}Orders{% endblock %}
+{% block body %}
+<div class="top"><h1>Orders</h1></div>
+<div class="filters"><a href="{{ url_for('admin_orders') }}" class="{{ 'on' if not status }}">All</a>
+  {% for s in statuses %}<a href="{{ url_for('admin_orders', status=s) }}" class="{{ 'on' if status == s }}">{{ s|capitalize }} {{ counts.get(s, 0) }}</a>{% endfor %}</div>
+<div class="card" style="padding: 8px 10px">
+{% if orders %}<div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Phone</th><th>Status</th><th class="num">Total</th></tr></thead><tbody>
+{% for o in orders %}<tr onclick="location.href='{{ url_for('admin_order', oid=o.id) }}'" style="cursor: pointer">
+  <td><b>{{ o.ref }}</b><div class="small muted">{{ o.created_at[:16] }} UTC</div></td><td>{{ o.name }}<div class="small muted">{{ o.email }}</div></td><td>{{ o.phone }}</td>
+  <td><span class="pill {{ o.status }}">{{ o.status|capitalize }}</span></td><td class="num"><b>{{ o.total|money }}</b></td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="empty">No orders {{ 'with status “' ~ status ~ '”' if status }} yet.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends 'admin/base.html' %}{% block title %}Dashboard{% endblock %}
+{% block body %}
+<div class="top"><h1>Dashboard</h1><a class="btn accent" href="{{ url_for('admin_product_new') }}">+ Add product</a></div>
+<div class="stats">
+  <div class="card stat"><span>Revenue · 30 days</span><b>{{ stats.revenue_30d|money }}</b></div>
+  <div class="card stat"><span>Orders · 30 days</span><b>{{ stats.orders_30d }}</b></div>
+  <div class="card stat"><span>New orders</span><b>{{ stats.new_orders }}</b></div>
+  <div class="card stat"><span>Products live</span><b>{{ stats.products }}</b></div>
+</div>
+<div class="cols">
+  <section class="card">
+    <div class="top" style="margin-bottom: 8px"><h3>Latest orders</h3><a class="small" href="{{ url_for('admin_orders') }}">All orders →</a></div>
+    {% if orders %}<div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="num">Total</th></tr></thead><tbody>
+    {% for o in orders %}<tr onclick="location.href='{{ url_for('admin_order', oid=o.id) }}'" style="cursor: pointer">
+      <td><b>{{ o.ref }}</b><div class="small muted">{{ o.created_at[:16] }} UTC</div></td><td>{{ o.name }}</td>
+      <td><span class="pill {{ o.status }}">{{ o.status|capitalize }}</span></td><td class="num">{{ o.total|money }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<p class="empty">No orders yet. They'll show up here as soon as someone checks out.</p>{% endif %}
+  </section>
+  <div style="display: grid; gap: 18px">
+    <section class="card">
+      <div class="top" style="margin-bottom: 8px"><h3>Custom requests</h3><a class="small" href="{{ url_for('admin_requests') }}">All →</a></div>
+      {% for r in reqs %}<div style="padding: 10px 0; border-bottom: 1px solid var(--line)"><b>{{ r.name }}</b> <span class="pill {{ r.status }}">{{ r.status|capitalize }}</span><div class="small muted">{{ r.idea[:90] }}{{ '…' if r.idea|length > 90 }}</div></div>
+      {% else %}<p class="muted small">No requests yet.</p>{% endfor %}
+    </section>
+    {% if stats.low_stock %}<section class="card"><h3 style="margin-bottom: 8px">Low stock</h3>
+      {% for p in stats.low_stock %}<div style="display: flex; justify-content: space-between; padding: 6px 0"><a href="{{ url_for('admin_product_edit', pid=p.id) }}">{{ p.name }}</a><span class="pill {{ 'cancelled' if p.stock == 0 else 'new' }}">{{ p.stock }} left</span></div>{% endfor %}
+    </section>{% endif %}
+  </div>
+</div>
+{% endblock %}

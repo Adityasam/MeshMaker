@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Not found — MeshMaker{% endblock %}
+{% block body %}
+<div class="wrap"><div class="done"><div class="done-icon" style="background: linear-gradient(135deg, var(--accent), var(--violet))">{{ icon('cube') }}</div>
+<h1>This page didn't print</h1><p class="muted" style="font-size: 18px">The page you're looking for doesn't exist or was moved.</p>
+<a class="btn btn-primary" href="{{ url_for('shop') }}" style="margin-top: 16px">Go to the shop {{ icon('arrow') }}</a></div></div>
+{% endblock %}

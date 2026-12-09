@@ -1,0 +1,70 @@
+{% extends 'admin/base.html' %}{% block title %}Products{% endblock %}
+{% block body %}
+<div class="top"><h1>Products <span class="muted" style="font-size: 18px">{{ counts.all_ }}</span></h1><a class="btn accent" href="{{ url_for('admin_product_new') }}">+ Add product</a></div>
+<div class="filters">
+  <a href="{{ url_for('admin_products') }}" class="{{ 'on' if not show }}">All {{ counts.all_ }}</a>
+  <a href="{{ url_for('admin_products', show='live') }}" class="{{ 'on' if show == 'live' }}">Live <span id="count-live">{{ counts.live }}</span></a>
+  <a href="{{ url_for('admin_products', show='hidden') }}" class="{{ 'on' if show == 'hidden' }}">Hidden <span id="count-hidden">{{ counts.hidden }}</span></a>
+</div>
+<div class="card" style="padding: 8px 10px">
+{% if products %}<div class="table-wrap"><table class="products-table"><thead><tr><th></th><th>Name</th><th>Category</th><th class="num">Price</th><th class="num">Stock</th><th>In shop</th><th></th></tr></thead><tbody>
+{% for p in products %}<tr class="{{ 'is-hidden' if not p.active }}" data-row="{{ p.id }}">
+  <td style="width: 64px">{% if p.images %}<img class="thumb" src="{{ img_url(p.images[0].file, True) }}" alt="">{% else %}<span class="thumb"></span>{% endif %}</td>
+  <td><a href="{{ url_for('admin_product_edit', pid=p.id) }}"><b>{{ p.name }}</b></a>{% if p.featured %} <span class="pill new">Featured</span>{% endif %}<div class="small muted">{{ p.images|length }} photo{{ '' if p.images|length == 1 else 's' }}</div></td>
+  <td>{{ p.category or '—' }}</td>
+  <td class="num">{{ p.price|money }}{% if p.compare_price %}<div class="small muted"><s>{{ p.compare_price|money }}</s></div>{% endif %}</td>
+  <td class="num">{{ '∞' if p.stock is none else p.stock }}</td>
+  <td>
+    <form class="active-form" method="post" action="{{ url_for('admin_product_active', pid=p.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="active" value="{{ 0 if p.active else 1 }}">
+      <button class="switch-row" type="submit" role="switch" aria-checked="{{ 'true' if p.active else 'false' }}"
+              aria-label="Show {{ p.name }} in the shop" title="{{ 'Click to hide from the shop' if p.active else 'Click to show in the shop' }}">
+        <span class="switch"><span></span></span><span class="switch-label">{{ 'Live' if p.active else 'Hidden' }}</span>
+      </button>
+    </form>
+  </td>
+  <td class="num" style="white-space: nowrap"><a class="btn ghost sm" href="{{ url_for('admin_product_edit', pid=p.id) }}">Edit</a> <a class="btn ghost sm view-link" href="{{ url_for('product', slug=p.slug) }}" target="_blank" {{ 'hidden' if not p.active }}>View ↗</a></td>
+</tr>{% endfor %}</tbody></table></div>
+{% elif show %}<div class="empty"><h3>No {{ show }} products</h3><p>{{ 'Every product is visible in the shop.' if show == 'hidden' else 'All products are hidden right now.' }}</p><a class="btn ghost" href="{{ url_for('admin_products') }}">Show all products</a></div>
+{% else %}<div class="empty"><h3>No products yet</h3><p>Add your first 3D print to the store.</p><a class="btn accent" href="{{ url_for('admin_product_new') }}">+ Add product</a></div>{% endif %}
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Show/hide switch: save instantly without reloading the list (the form still works without JS)
+  (function () {
+    var toast = document.getElementById('toast'), timer;
+    function say(msg) {
+      toast.textContent = msg; toast.classList.add('show');
+      clearTimeout(timer); timer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+    }
+    document.querySelectorAll('.active-form').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = form.querySelector('.switch-row'), field = form.querySelector('[name=active]');
+        var row = form.closest('tr'), name = row.querySelector('b').textContent, makeLive = field.value === '1';
+        btn.disabled = true;
+        fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-CSRF-Token': window.CSRF } })
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(function (d) {
+            var live = d.active === 1;
+            btn.setAttribute('aria-checked', live);
+            btn.title = live ? 'Click to hide from the shop' : 'Click to show in the shop';
+            form.querySelector('.switch-label').textContent = live ? 'Live' : 'Hidden';
+            field.value = live ? '0' : '1';
+            row.classList.toggle('is-hidden', !live);
+            row.querySelector('.view-link').hidden = !live;
+            var cl = document.getElementById('count-live'), ch = document.getElementById('count-hidden');
+            cl.textContent = +cl.textContent + (live ? 1 : -1);
+            ch.textContent = +ch.textContent + (live ? -1 : 1);
+            say('"' + name + '" ' + (live ? 'is now live in the shop' : 'is now hidden from the shop'));
+          })
+          .catch(function () { say('Could not update "' + name + '". Refresh and try again.'); })
+          .finally(function () { btn.disabled = false; });
+      });
+    });
+  })();
+</script>
+{% endblock %}

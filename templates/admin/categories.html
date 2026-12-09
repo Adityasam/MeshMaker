@@ -1,0 +1,27 @@
+{% extends 'admin/base.html' %}{% block title %}Categories{% endblock %}
+{% block body %}
+<div class="top"><h1>Categories</h1></div>
+<p class="hint" style="margin: -8px 0 16px; color: var(--muted)">Pinned categories show first on the homepage, in the header and in the shop filter.</p>
+<div class="cols">
+  <section class="card" style="padding: 8px 10px">
+    {% macro sort_th(key, label, cls='') %}{% set first = '-' ~ key if key == 'count' else key %}
+      <th class="sortable {{ cls }}"><a href="{{ url_for('admin_categories', sort=('-' ~ key if sort == key else key) if sort in (key, '-' ~ key) else first) }}">{{ label }}{% if sort == key %} ▲{% elif sort == '-' ~ key %} ▼{% endif %}</a></th>
+    {%- endmacro %}
+    {% if cats %}<table><thead><tr>{{ sort_th('name', 'Name') }}{{ sort_th('count', 'Products', 'num') }}<th></th></tr></thead><tbody>
+    {% for c in cats %}<tr>
+      <td><form method="post" style="display: flex; gap: 8px"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ c.id }}">
+        <span class="field" style="margin: 0; flex: 1"><input name="name" value="{{ c.name }}" maxlength="60" aria-label="Category name"></span><button class="btn ghost sm">Rename</button></form></td>
+      <td class="num">{{ c.n }}</td>
+      <td class="num"><div class="row-actions"><form method="post" action="{{ url_for('admin_category_pin', cid=c.id, sort=sort or None) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn sm {{ 'accent' if c.pinned else 'ghost' }}" title="{{ 'Unpin' if c.pinned else 'Pin to show first on the homepage and header' }}">{{ '📌 Pinned' if c.pinned else 'Pin' }}</button></form>
+        <form method="post" action="{{ url_for('admin_category_delete', cid=c.id) }}" onsubmit="return confirm('Delete category {{ c.name|e }}? Its products stay, uncategorised.')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn danger sm">Delete</button></form></div></td>
+    </tr>{% endfor %}</tbody></table>
+    {% else %}<p class="empty">No categories yet. Add one, e.g. Home décor, Desk gadgets, Gifts.</p>{% endif %}
+  </section>
+  <form class="card" method="post">
+    <h3 style="margin-bottom: 14px">Add category</h3>
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label class="field"><span>Name</span><input name="name" required maxlength="60" placeholder="Home décor"></label>
+    <button class="btn accent">Add category</button>
+  </form>
+</div>
+{% endblock %}
