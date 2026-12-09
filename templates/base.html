@@ -10,6 +10,7 @@
 <meta property="og:title" content="{{ self.title() }}">
 <meta property="og:description" content="{{ self.description() }}">
 {% block og %}<meta property="og:image" content="{{ url_for('static', filename='img/logo-192.png', _external=True) }}">{% endblock %}
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/icon.svg') }}">
 <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/favicon-32.png') }}">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,7 +42,7 @@
 <header class="header" id="header">
   <div class="wrap">
     <a href="{{ url_for('home') }}" class="logo" aria-label="MeshMaker home">
-      <img class="logo-mark" src="{{ url_for('static', filename='img/logo-96.webp') }}" alt="" width="34" height="34">
+      <img class="logo-mark" src="{{ url_for('static', filename='img/icon.svg') }}" alt="" width="34" height="34">
       <span>Mesh<b>Maker</b></span>
     </a>
     <nav class="nav" id="nav" aria-label="Main">
@@ -71,7 +72,7 @@
 <footer class="footer">
   <div class="wrap">
     <div>
-      <a href="{{ url_for('home') }}" class="logo"><img class="logo-mark" src="{{ url_for('static', filename='img/logo-96.webp') }}" alt="" width="34" height="34"><span>Mesh<b>Maker</b></span></a>
+      <a href="{{ url_for('home') }}" class="logo"><img class="logo-mark" src="{{ url_for('static', filename='img/icon.svg') }}" alt="" width="34" height="34"><span>Mesh<b>Maker</b></span></a>
       <p>{{ store.tagline }}</p>
     </div>
     <div>
