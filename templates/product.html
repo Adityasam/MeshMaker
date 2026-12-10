@@ -5,6 +5,7 @@
 {% block description %}{{ p.short_desc or p.description[:155] or p.name }}{% endblock %}
 {% block og %}{% if p.images %}<meta property="og:image" content="{{ url_for('media', filename=p.images[0].file ~ '.webp', _external=True) }}">{% endif %}{% endblock %}
 {% block body %}
+{% macro stars(n) %}<span class="stars" aria-label="{{ n }} out of 5 stars">{% for i in range(5) %}<i class="{{ 'on' if i < n }}">★</i>{% endfor %}</span>{% endmacro %}
 {% set sold_out = p.stock is not none and p.stock <= 0 %}
 <div class="wrap">
   <div class="pdp">
@@ -23,6 +24,7 @@
     <div class="pdp-info reveal" style="--d:1">
       <div class="crumbs"><a href="{{ url_for('shop') }}">Shop</a>{% if p.category %} / <a href="{{ url_for('shop', category=p.category_slug) }}">{{ p.category }}</a>{% endif %}</div>
       <h1>{{ p.name }}</h1>
+      {% if stats.n %}<a href="#reviews" class="pdp-rating">{{ stars(stats.avg|round|int) }} <b>{{ stats.avg }}</b> · {{ stats.n }} review{{ '' if stats.n == 1 else 's' }}</a>{% endif %}
       <div class="pdp-price">{{ p.price|money }}{% if p.compare_price %}<s>{{ p.compare_price|money }}</s><span class="save">Save {{ (p.compare_price - p.price)|money }}</span>{% endif %}</div>
       {% if p.short_desc %}<p class="pdp-short">{{ p.short_desc }}</p>{% endif %}
 
@@ -71,6 +73,48 @@
     {% endif %}
   </dialog>
   {% endif %}
+
+  <section class="reviews" id="reviews">
+    <div class="section-head reveal"><div><span class="kicker">Reviews</span>
+      <h2>{% if stats.n %}{{ stats.avg }} <span class="muted" style="font-size: .6em">/ 5</span>{% else %}What customers say{% endif %}</h2>
+      {% if stats.n %}<p class="muted" style="margin: 6px 0 0">{{ stars(stats.avg|round|int) }} {{ stats.n }} review{{ '' if stats.n == 1 else 's' }}</p>{% endif %}</div></div>
+    <div class="reviews-grid">
+      <div class="review-list">
+        {% for r in reviews %}
+        <article class="review reveal">
+          <div class="review-head"><span class="review-avatar" aria-hidden="true">{{ r.name[:1]|upper }}</span><div><b>{{ r.name }}</b><div class="small muted">{{ r.created_at[:10] }}</div></div>{{ stars(r.rating) }}</div>
+          <p>{{ r.body }}</p>
+        </article>
+        {% else %}<p class="muted review-empty">No reviews yet. Be the first to share what you think.</p>{% endfor %}
+      </div>
+      <div class="review-side" id="review-side">
+        {% if mine %}
+        <div class="form-card review-mine {{ mine.status }}">
+          {% if mine.status == 'pending' %}<span class="pill-status">⏳ Under review</span><h3>Thanks, {{ mine.name }}!</h3><p class="muted">Your review is waiting for approval and will show here once it's checked.</p>
+          {% elif mine.status == 'approved' %}<span class="pill-status">✓ Published</span><h3>Thanks, {{ mine.name }}!</h3><p class="muted">Your review is live on this page.</p>
+          {% else %}<span class="pill-status">Not published</span><h3>Thanks, {{ mine.name }}</h3><p class="muted">Your review wasn't approved for this page.</p>{% endif %}
+          <div class="review-quote">{{ stars(mine.rating) }}<p>{{ mine.body }}</p></div>
+        </div>
+        {% else %}
+        <form class="form-card review-form" id="review-form" method="post" action="{{ url_for('product_review', slug=p.slug) }}">
+          <h3>Write a review</h3>
+          {% with msgs = get_flashed_messages(category_filter=['error']) %}{% for m in msgs %}<div class="alert" role="alert">{{ m }}</div>{% endfor %}{% endwith %}
+          <div class="alert" id="review-error" role="alert" hidden></div>
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="device" value="">
+          <div class="field"><span>Your rating</span>
+            <div class="star-input" role="radiogroup" aria-label="Rating">
+              {% for i in range(5, 0, -1) %}<input type="radio" name="rating" id="rate-{{ i }}" value="{{ i }}" required><label for="rate-{{ i }}" title="{{ i }} star{{ '' if i == 1 else 's' }}">★</label>{% endfor %}
+            </div>
+          </div>
+          <label class="field"><span>Your name</span><input name="name" required maxlength="60" autocomplete="given-name" placeholder="Priya"></label>
+          <label class="field"><span>Your review</span><textarea name="body" required minlength="10" maxlength="1500" placeholder="How was the print quality, finish and size?"></textarea></label>
+          <button class="btn btn-accent btn-block">Submit review</button>
+          <p class="small muted" style="margin: 12px 0 0">Reviews are checked before they appear. One review per product.</p>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </section>
 
   {% if related %}
   <section style="padding-bottom: 80px">

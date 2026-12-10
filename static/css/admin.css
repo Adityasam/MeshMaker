@@ -200,3 +200,13 @@ tr.is-hidden .thumb, tr.is-hidden td:nth-child(2) b, tr.is-hidden td:nth-child(3
 .theme-preview .tp-card { position: absolute; right: 24px; bottom: 24px; width: 90px; height: 110px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
 .field input[type=range] { padding: 0; accent-color: var(--accent); }
 .field output { font-weight: 700; }
+
+/* reviews */
+.review-card { margin-bottom: 14px; }
+.stars { letter-spacing: 1px; white-space: nowrap; }
+.stars i { font-style: normal; color: var(--line); }
+.stars i.on { color: #f5a623; }
+.pill.pending { background: #ffe9df; color: #c2410c; } .pill.approved { background: #dcf5ef; color: #0d7a69; } .pill.rejected { background: #f1f0ee; color: var(--muted); }
+[data-theme="dark"] .pill.pending { background: rgba(247,56,3,.16); color: #ff9b70; }
+[data-theme="dark"] .pill.approved { background: rgba(25,179,155,.16); color: #4fd9c0; }
+[data-theme="dark"] .pill.rejected { background: rgba(255,255,255,.06); color: var(--muted); }

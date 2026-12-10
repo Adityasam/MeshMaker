@@ -578,3 +578,57 @@ html.lb-open { overflow: hidden; }
 }
 /* product price: amounts never break mid-way; the "Save" pill wraps to its own line when space runs out */
 .pdp-price { flex-wrap: wrap; row-gap: 8px; white-space: nowrap; }
+
+/* ---------- product reviews ---------- */
+.stars { color: var(--line); letter-spacing: 1px; white-space: nowrap; }
+.stars i { font-style: normal; }
+.stars i.on { color: #f5a623; }
+.pdp-rating { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 14px; color: var(--ink-2); }
+.pdp-rating:hover { color: var(--ink); text-decoration: underline; }
+.reviews { padding: 8px 0 72px; }
+.reviews-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: start; }
+.review-list { display: grid; gap: 14px; }
+.review { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 22px; }
+.review p { margin: 12px 0 0; white-space: pre-line; color: var(--ink-2); overflow-wrap: anywhere; }
+.review-head { display: flex; align-items: center; gap: 12px; }
+.review-head .stars { margin-left: auto; }
+.review-avatar { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--accent), var(--violet)); }
+.review .small, .review-side .small { font-size: 13px; }
+.review-empty { padding: 28px; border-radius: var(--radius); border: 1.5px dashed var(--line); text-align: center; }
+.review-side { position: sticky; top: 100px; }
+.review-form h3, .review-mine h3 { margin: 0 0 16px; }
+.star-input { display: inline-flex; flex-direction: row-reverse; gap: 4px; }
+.star-input input { position: absolute; opacity: 0; width: 0; height: 0; }
+.star-input label { font-size: 32px; line-height: 1; color: var(--line); cursor: pointer; transition: color .15s, transform .15s; }
+.star-input label:hover, .star-input label:hover ~ label, .star-input input:checked ~ label { color: #f5a623; }
+.star-input label:active { transform: scale(.88); }
+.star-input input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+.review-mine .pill-status { display: inline-block; margin-bottom: 12px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(245, 166, 35, .16); color: #a76400; }
+.review-mine.approved .pill-status { background: rgba(25, 179, 155, .14); color: var(--ok-text, #0d7a69); }
+.review-mine.rejected .pill-status { background: var(--placeholder); color: var(--muted); }
+.review-mine h3 { margin-bottom: 6px; }
+.review-quote { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--placeholder); }
+.review-quote p { margin: 8px 0 0; white-space: pre-line; color: var(--ink-2); overflow-wrap: anywhere; }
+[data-theme="dark"] .review-mine .pill-status { color: #ffc56b; }
+@media (max-width: 900px) {
+  .reviews-grid { grid-template-columns: 1fr; gap: 24px; }
+  .review-side { position: static; order: -1; }
+}
+
+/* ---------- homepage: top reviews ---------- */
+.home-reviews-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.hr-card { margin: 0; display: flex; flex-direction: column; gap: 14px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; }
+.hr-card .stars { font-size: 18px; }
+.hr-card blockquote {
+  margin: 0; flex: 1; font-size: 16px; line-height: 1.6; color: var(--ink-2); white-space: pre-line; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+}
+.hr-card blockquote::before { content: "“"; } .hr-card blockquote::after { content: "”"; }
+.hr-card figcaption { display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.hr-who { display: flex; flex-direction: column; min-width: 0; }
+.hr-who a { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-who a:hover { color: var(--ink); text-decoration: underline; }
+.hr-thumb { margin-left: auto; flex: none; width: 46px; height: 46px; border-radius: 12px; overflow: hidden; background: var(--placeholder); }
+.hr-thumb img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 900px) { .home-reviews-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .home-reviews-grid { grid-template-columns: 1fr; gap: 14px; } .hr-card { padding: 20px; } .hr-card:nth-child(n+4) { display: none; } }   /* phones: top 3 only */

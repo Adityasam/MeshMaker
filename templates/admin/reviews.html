@@ -1,0 +1,24 @@
+{% extends 'admin/base.html' %}{% block title %}Reviews{% endblock %}
+{% block body %}
+<div class="top"><h1>Reviews</h1></div>
+<p class="muted" style="margin: -8px 0 16px">New reviews wait here until you approve them. Only approved reviews show on the product page.</p>
+<div class="filters">
+  {% for s in statuses %}<a href="{{ url_for('admin_reviews', status=s) }}" class="{{ 'on' if status == s }}">{{ s|capitalize }} {{ counts.get(s, 0) }}</a>{% endfor %}
+  <a href="{{ url_for('admin_reviews', status='all') }}" class="{{ 'on' if status == 'all' }}">All</a>
+</div>
+{% for r in reviews %}
+<div class="card review-card">
+  <div class="top" style="margin-bottom: 6px">
+    <div><b style="font-size: 17px">{{ r.name }}</b> <span class="stars" aria-label="{{ r.rating }} out of 5">{% for i in range(5) %}<i class="{{ 'on' if i < r.rating }}">★</i>{% endfor %}</span> <span class="pill {{ r.status }}">{{ r.status|capitalize }}</span>
+      <div class="small muted">on <a href="{{ url_for('product', slug=r.product_slug) }}" target="_blank" style="text-decoration: underline">{{ r.product_name }} ↗</a> · {{ r.created_at[:16] }} UTC</div></div>
+  </div>
+  <p style="white-space: pre-line; margin: 0 0 14px">{{ r.body }}</p>
+  <div class="row-actions" style="justify-content: flex-start">
+    {% for action, label, cls in [('approved', 'Approve', 'accent'), ('rejected', 'Reject', 'ghost'), ('pending', 'Back to pending', 'ghost')] if action != r.status %}
+    <form method="post" action="{{ url_for('admin_review_update', rid=r.id, status=status) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ action }}"><button class="btn sm {{ cls }}">{{ label }}</button></form>
+    {% endfor %}
+    <form method="post" action="{{ url_for('admin_review_update', rid=r.id, status=status) }}" onsubmit="return confirm('Delete this review? The customer will be able to write a new one.')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><button class="btn sm danger">Delete</button></form>
+  </div>
+</div>
+{% else %}<div class="card empty">{{ 'No reviews waiting for approval.' if status == 'pending' else 'No reviews here yet.' }}</div>{% endfor %}
+{% endblock %}

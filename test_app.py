@@ -175,6 +175,73 @@ c.post(f'/admin/themes/{tid}/delete', data={'csrf': t})
 assert not shop.q('SELECT 1 FROM themes') and not shop.q('SELECT 1 FROM theme_images')
 assert not os.path.exists(os.path.join(shop.UPLOADS, imgs[0]['file'] + '.webp'))
 
+# --- reviews: one per device, hidden until approved, "under review" shown to the writer
+shop.q("INSERT INTO products (slug, name, price, active) VALUES ('review-me', 'Review Me', 1000, 1)")
+rp = shop.q("SELECT id FROM products WHERE slug = 'review-me'", one=True)['id']
+u1 = shop.app.test_client()
+page = u1.get('/product/review-me').get_data(as_text=True)
+assert 'Write a review' in page and 'No reviews yet' in page
+dev1 = u1.get_cookie('mm_device').value
+assert re.fullmatch(r'[0-9a-f]{32}', dev1)
+ut = token(u1, '/product/review-me')
+form = {'csrf': ut, 'name': '  Priya   S ', 'rating': '4', 'body': 'Lovely finish and sturdy.'}
+assert u1.post('/product/review-me/review', data={**form, 'body': 'short'}, headers={'X-Requested-With': 'fetch'}).status_code == 400
+assert u1.post('/product/review-me/review', data={**form, 'rating': '9'}, headers={'X-Requested-With': 'fetch'}).status_code == 400
+r = u1.post('/product/review-me/review', data=form, headers={'X-Requested-With': 'fetch'})
+assert r.status_code == 200 and r.json['mine']['status'] == 'pending' and r.json['mine']['name'] == 'Priya S'
+page = u1.get('/product/review-me').get_data(as_text=True)
+assert 'Under review' in page and 'Write a review' not in page and 'Lovely finish' in page  # writer sees their own
+other = shop.app.test_client()
+page = other.get('/product/review-me').get_data(as_text=True)
+assert 'Lovely finish' not in page and 'Write a review' in page                            # nobody else does yet
+# same device again (also without JS): refused
+assert u1.post('/product/review-me/review', data=form, headers={'X-Requested-With': 'fetch'}).status_code == 409
+assert u1.post('/product/review-me/review', data=form).headers['Location'].endswith('/product/review-me#reviews')
+assert len(shop.q('SELECT 1 FROM reviews WHERE product_id = ?', rp)) == 1
+# cookie cleared but localStorage still has the id (site.js sends it): still refused, and the cookie comes back
+u1.delete_cookie('mm_device')
+r = u1.post('/product/review-me/review', data={**form, 'device': dev1}, headers={'X-Requested-With': 'fetch'})
+assert r.status_code == 409 and u1.get_cookie('mm_device').value == dev1
+# a junk device value can't be used to pick someone else's format
+u3 = shop.app.test_client(); u3t = token(u3, '/product/review-me')
+assert u3.post('/product/review-me/review', data={**form, 'csrf': u3t, 'device': 'x' * 32, 'name': 'Sam'},
+               headers={'X-Requested-With': 'fetch'}).status_code == 200
+assert u3.get_cookie('mm_device').value != 'x' * 32
+# admin: pending badge, approve -> public with average; reject -> hidden again; delete -> can review again
+assert 'Reviews<span class="n">2</span>' in c.get('/admin/reviews').get_data(as_text=True)
+assert buyer.get('/admin/reviews').headers['Location'].startswith('/admin/login')
+rid = shop.q("SELECT id FROM reviews WHERE name = 'Priya S'", one=True)['id']
+c.post(f'/admin/reviews/{rid}', data={'csrf': t, 'action': 'approved'})
+page = other.get('/product/review-me').get_data(as_text=True)
+assert 'Lovely finish' in page and '1 review' in page and '4.0' in page
+assert 'Published' in u1.get('/product/review-me').get_data(as_text=True)
+assert 'Lovely finish' in other.get('/').get_data(as_text=True)                          # homepage strip
+c.post(f'/admin/reviews/{rid}', data={'csrf': t, 'action': 'rejected'})
+assert 'Lovely finish' not in other.get('/product/review-me').get_data(as_text=True)
+assert 'Customer reviews' not in other.get('/').get_data(as_text=True)                   # hidden when none approved
+assert 'Not published' in u1.get('/product/review-me').get_data(as_text=True)
+assert c.post(f'/admin/reviews/{rid}', data={'action': 'approved'}).status_code == 400   # CSRF enforced
+c.post(f'/admin/reviews/{rid}', data={'csrf': t, 'action': 'delete'})
+assert 'Write a review' in u1.get('/product/review-me').get_data(as_text=True)
+# per-network limit
+shop.q('DELETE FROM reviews')
+for i in range(shop.REVIEWS_PER_IP_HOUR + 1):
+    ui = shop.app.test_client(); uit = token(ui, '/product/review-me')
+    code = ui.post('/product/review-me/review', data={**form, 'csrf': uit}, headers={'X-Requested-With': 'fetch'}).status_code
+assert code == 429
+# homepage: at most HOME_REVIEWS, best rated first, approved only
+shop.q('DELETE FROM reviews')
+for i in range(8):
+    shop.q("INSERT INTO reviews (product_id, device_id, name, rating, body, status) VALUES (?, ?, ?, ?, ?, 'approved')",
+           rp, f'{i:032x}', f'Rev{i}', 5 if i in (2, 6) else 3, f'Body number {i} here')
+shop.q("INSERT INTO reviews (product_id, device_id, name, rating, body) VALUES (?, 'f' || hex(randomblob(15)), 'Pend', 5, 'Pending one!')", rp)
+home = other.get('/').get_data(as_text=True)
+shown = re.findall(r'Body number (\d) here', home)
+assert len(shown) == shop.HOME_REVIEWS and shown[:2] == ['6', '2'] and 'Pending one' not in home
+# deleting the product removes its reviews
+shop.q('DELETE FROM products WHERE id = ?', rp)
+assert not shop.q('SELECT 1 FROM reviews')
+
 # --- login throttling
 x = shop.app.test_client()
 xt = token(x)

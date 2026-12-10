@@ -115,6 +115,15 @@ def init_db():
             id INTEGER PRIMARY KEY, theme_id INTEGER NOT NULL REFERENCES themes(id) ON DELETE CASCADE,
             file TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS login_attempts (ip TEXT NOT NULL, ts REAL NOT NULL);
+        -- customer reviews: shown on the product page only after an admin approves them
+        CREATE TABLE IF NOT EXISTS reviews (
+            id INTEGER PRIMARY KEY, product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+            device_id TEXT NOT NULL,                -- browser device id (cookie + localStorage): one review per product
+            name TEXT NOT NULL, rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5), body TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending', -- pending / approved / rejected
+            ip TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT,
+            UNIQUE (product_id, device_id));
+        CREATE INDEX IF NOT EXISTS reviews_product ON reviews (product_id, status);
         ''')
         # columns added after launch
         if 'pinned' not in {r[1] for r in c.execute('PRAGMA table_info(categories)')}:
@@ -300,13 +309,36 @@ def inject():
         'GROUP BY c.id ORDER BY c.pinned DESC, c.position, c.name')}
 
 
+DEVICE_COOKIE = 'mm_device'
+DEVICE_RE = re.compile(r'[0-9a-f]{32}')
+
+
+def device_id():
+    """This browser's device id: from the cookie, else a new one that remember_device() saves."""
+    if 'device_id' not in g:
+        d = request.cookies.get(DEVICE_COOKIE, '')
+        g.device_id = d if DEVICE_RE.fullmatch(d) else None
+        g.new_device_id = None if g.device_id else secrets.token_hex(16)
+    return g.device_id or g.new_device_id
+
+
+@app.after_request
+def remember_device(resp):
+    if g.get('new_device_id'):
+        # readable by JS (not HttpOnly) on purpose: site.js keeps a copy in localStorage and restores it from there
+        resp.set_cookie(DEVICE_COOKIE, g.new_device_id, max_age=5 * 365 * 86400, samesite='Lax',
+                        secure=request.is_secure)
+    return resp
+
+
 @app.template_global()
 def admin_counts():
-    """New orders / requests for the admin sidebar badges (once per request)."""
+    """New orders / requests / reviews for the admin sidebar badges (once per request)."""
     if 'admin_counts' not in g:
         g.admin_counts = {
             'orders': q("SELECT COUNT(*) AS n FROM orders WHERE status = 'new'", one=True)['n'],
             'requests': q("SELECT COUNT(*) AS n FROM requests WHERE status = 'new'", one=True)['n'],
+            'reviews': q("SELECT COUNT(*) AS n FROM reviews WHERE status = 'pending'", one=True)['n'],
         }
     return g.admin_counts
 
@@ -332,13 +364,21 @@ PRODUCT_COLS = 'p.*, c.name AS category, c.slug AS category_slug'
 PRODUCT_FROM = 'products p LEFT JOIN categories c ON c.id = p.category_id'
 
 
+HOME_REVIEWS = 6
+
+
 @app.get('/')
 def home():
     featured = with_images(q(f'SELECT {PRODUCT_COLS} FROM {PRODUCT_FROM} WHERE {ACTIVE} AND p.featured = 1 '
                              'ORDER BY p.updated_at DESC LIMIT 8'))
     latest = with_images(q(f'SELECT {PRODUCT_COLS} FROM {PRODUCT_FROM} WHERE {ACTIVE} ORDER BY p.created_at DESC, p.id DESC LIMIT 8'))
     count = q(f'SELECT COUNT(*) AS n FROM products p WHERE {ACTIVE}', one=True)['n']
-    return render_template('index.html', featured=featured or latest, latest=latest, count=count)
+    # best approved reviews (ties: newest first) for the strip at the bottom of the page
+    top_reviews = q("SELECT r.name, r.rating, r.body, p.name AS product_name, p.slug AS product_slug, "
+                    '(SELECT file FROM product_images i WHERE i.product_id = p.id ORDER BY position, id LIMIT 1) AS image '
+                    "FROM reviews r JOIN products p ON p.id = r.product_id "
+                    f"WHERE r.status = 'approved' AND {ACTIVE} ORDER BY r.rating DESC, r.id DESC LIMIT {HOME_REVIEWS}")
+    return render_template('index.html', featured=featured or latest, latest=latest, count=count, top_reviews=top_reviews)
 
 
 SORTS = {'new': 'p.created_at DESC, p.id DESC', 'price-asc': 'p.price ASC', 'price-desc': 'p.price DESC',
@@ -375,7 +415,54 @@ def product(slug):
     p['images'] = product_images(p['id'])
     related = with_images(q(f'SELECT {PRODUCT_COLS} FROM {PRODUCT_FROM} WHERE {ACTIVE} AND p.id != ? '
                             'ORDER BY (p.category_id IS ?) DESC, RANDOM() LIMIT 4', p['id'], p['category_id']))
-    return render_template('product.html', p=p, related=related)
+    reviews = q("SELECT name, rating, body, created_at FROM reviews WHERE product_id = ? AND status = 'approved' "
+                'ORDER BY id DESC', p['id'])
+    stats = {'n': len(reviews), 'avg': round(sum(r['rating'] for r in reviews) / len(reviews), 1) if reviews else 0}
+    return render_template('product.html', p=p, related=related, reviews=reviews, stats=stats,
+                           mine=my_review(p['id'], device_id()))
+
+
+REVIEWS_PER_IP_HOUR = 6
+
+
+def my_review(pid, dev):
+    return q('SELECT name, rating, body, status FROM reviews WHERE product_id = ? AND device_id = ?', pid, dev, one=True)
+
+
+@app.post('/product/<slug>/review')
+def product_review(slug):
+    """New review from the product page (fetch from site.js, or a plain form post without JS)."""
+    p = q(f'SELECT p.id, p.slug FROM products p WHERE p.slug = ? AND {ACTIVE}', slug, one=True) or abort(404)
+    f = request.form
+    dev = device_id()
+    if g.new_device_id and DEVICE_RE.fullmatch(f.get('device', '')):
+        # the cookie was cleared but localStorage still had the id: keep using (and re-save) that one
+        dev = g.device_id = f['device']
+        g.new_device_id = dev
+    name = ' '.join(f.get('name', '').split())[:60]
+    body = f.get('body', '').strip()[:1500]
+    rating = int(f['rating']) if f.get('rating', '').isdigit() and 1 <= int(f['rating']) <= 5 else 0
+
+    def done(error=None, code=200):
+        if request.headers.get('X-Requested-With') == 'fetch':
+            return jsonify(ok=error is None, error=error, mine=my_review(p['id'], dev)), code
+        if error:
+            flash(error, 'error')
+        return redirect(url_for('product', slug=p['slug']) + '#reviews')
+
+    if my_review(p['id'], dev):
+        return done('You have already reviewed this product.', 409)
+    if not name or not rating or len(body) < 10:
+        return done('Please add your name, a star rating and a review of at least 10 characters.', 400)
+    if q("SELECT COUNT(*) AS n FROM reviews WHERE ip = ? AND created_at > datetime('now', '-1 hour')",
+         request.remote_addr, one=True)['n'] >= REVIEWS_PER_IP_HOUR:
+        return done('Too many reviews from your network. Please try again later.', 429)
+    try:
+        q('INSERT INTO reviews (product_id, device_id, name, rating, body, ip) VALUES (?, ?, ?, ?, ?, ?)',
+          p['id'], dev, name, rating, body, request.remote_addr)
+    except sqlite3.IntegrityError:          # double submit from the same device
+        return done('You have already reviewed this product.', 409)
+    return done()
 
 
 @app.post('/api/cart')
@@ -803,6 +890,40 @@ def admin_requests():
         return redirect(url_for('admin_requests'))
     return render_template('admin/requests.html', reqs=q('SELECT * FROM requests ORDER BY id DESC LIMIT 500'),
                            statuses=REQUEST_STATUSES)
+
+
+# ---------------------------------------------------------------- admin: reviews
+
+REVIEW_STATUSES = ['pending', 'approved', 'rejected']
+
+
+@app.get('/admin/reviews')
+@admin_required
+def admin_reviews():
+    status = request.args.get('status', 'pending')
+    if status not in REVIEW_STATUSES + ['all']:
+        status = 'pending'
+    where = '' if status == 'all' else 'WHERE r.status = ?'
+    reviews = q('SELECT r.*, p.name AS product_name, p.slug AS product_slug FROM reviews r '
+                f'JOIN products p ON p.id = r.product_id {where} ORDER BY r.id DESC LIMIT 500',
+                *([] if status == 'all' else [status]))
+    counts = {r['status']: r['n'] for r in q('SELECT status, COUNT(*) AS n FROM reviews GROUP BY status')}
+    return render_template('admin/reviews.html', reviews=reviews, status=status, counts=counts,
+                           statuses=REVIEW_STATUSES)
+
+
+@app.post('/admin/reviews/<int:rid>')
+@admin_required
+def admin_review_update(rid):
+    action = request.form.get('action')
+    if action == 'delete':
+        q('DELETE FROM reviews WHERE id = ?', rid)
+        flash('Review deleted. That device can review the product again.', 'ok')
+    elif action in ('approved', 'rejected', 'pending'):
+        q("UPDATE reviews SET status = ?, reviewed_at = CURRENT_TIMESTAMP WHERE id = ?", action, rid)
+        flash({'approved': 'Review approved. It now shows on the product page.',
+               'rejected': 'Review rejected. It stays hidden.', 'pending': 'Review moved back to pending.'}[action], 'ok')
+    return redirect(url_for('admin_reviews', status=request.args.get('status', 'pending')))
 
 
 # ---------------------------------------------------------------- admin: seasonal themes
