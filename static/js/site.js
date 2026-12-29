@@ -179,6 +179,47 @@
     requestAnimationFrame(step);
   });
 
+  // ---------------- device id (one review per product per device) ----------------
+  // The server sets the mm_device cookie; a copy lives in localStorage so clearing either one restores it.
+  const DEV_RE = /^[0-9a-f]{32}$/;
+  const devCookie = (document.cookie.match(/(?:^|; )mm_device=([0-9a-f]{32})/) || [])[1];
+  let devStored = null;
+  try { devStored = localStorage.getItem('mm-device'); } catch (e) {}
+  const deviceId = DEV_RE.test(devStored || '') ? devStored : devCookie;
+  let redrawn = false;
+  if (deviceId) {
+    try { localStorage.setItem('mm-device', deviceId); } catch (e) {}
+    if (deviceId !== devCookie) {
+      document.cookie = `mm_device=${deviceId}; max-age=${5 * 365 * 86400}; path=/; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
+      // the page was drawn for the replaced id: redraw once so "your review" shows correctly
+      if ($('#reviews')) { redrawn = true; location.reload(); }
+    }
+  }
+
+  // ---------------- product reviews ----------------
+  const reviewForm = $('#review-form');
+  if (reviewForm && !redrawn) {
+    reviewForm.elements.device.value = deviceId || '';
+    reviewForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const err = $('#review-error'), btn = $('button', reviewForm);
+      err.hidden = true;
+      if (!reviewForm.elements.rating.value) { err.textContent = 'Please pick a star rating.'; err.hidden = false; return; }
+      btn.disabled = true;
+      try {
+        const res = await fetch(reviewForm.action, { method: 'POST', body: new FormData(reviewForm), headers: { 'X-Requested-With': 'fetch' } });
+        const data = await res.json();
+        if (data.mine) { location.reload(); return; }   // saved (or already reviewed): show the "under review" card
+        err.textContent = data.error || 'Could not send your review. Please try again.';
+        err.hidden = false;
+      } catch (ex) {
+        err.textContent = 'Could not send your review. Check your connection and try again.';
+        err.hidden = false;
+      }
+      btn.disabled = false;
+    });
+  }
+
   // ---------------- product page ----------------
   const main = $('#gallery-main'), img = $('#gallery-img');
   if (main && img) {

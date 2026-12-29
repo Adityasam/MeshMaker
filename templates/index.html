@@ -92,5 +92,26 @@
     </div>
   </div>
 </section>
+
+{% if top_reviews %}
+<section class="section home-reviews" style="padding-top: 0">
+  <div class="wrap">
+    <div class="section-head reveal"><div><span class="kicker">Customer reviews</span><h2>Loved by our customers</h2></div></div>
+    <div class="home-reviews-grid">
+      {% for r in top_reviews %}
+      <figure class="hr-card reveal" style="--d: {{ loop.index0 % 3 }}">
+        <span class="stars" aria-label="{{ r.rating }} out of 5 stars">{% for i in range(5) %}<i class="{{ 'on' if i < r.rating }}">★</i>{% endfor %}</span>
+        <blockquote>{{ r.body }}</blockquote>
+        <figcaption>
+          <span class="review-avatar" aria-hidden="true">{{ r.name[:1]|upper }}</span>
+          <span class="hr-who"><b>{{ r.name }}</b><a href="{{ url_for('product', slug=r.product_slug) }}#reviews">on {{ r.product_name }}</a></span>
+          {% if r.image %}<a class="hr-thumb" href="{{ url_for('product', slug=r.product_slug) }}" aria-label="{{ r.product_name }}"><img src="{{ img_url(r.image, True) }}" alt="" loading="lazy"></a>{% endif %}
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
 {% endblock %}
 {% block scripts %}<script type="module" src="{{ asset('js/hero.js') }}"></script>{% endblock %}
