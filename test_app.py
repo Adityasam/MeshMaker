@@ -92,6 +92,19 @@ assert (o['subtotal'], o['shipping'], o['total']) == (9900, 1500, 11400)
 assert json.loads(o['items'])[0]['color'] == 'Matte Black'                     # unknown colour -> first option
 assert shop.q('SELECT stock FROM products WHERE id = ?', pid, one=True)['stock'] == 1
 assert ref.encode() in buyer.get(f'/order/{ref}').data and c.get(f'/order/{ref}').status_code == 404  # receipt: buyer only
+# admin order page: product names link to the live product page
+oid = shop.q('SELECT id FROM orders WHERE ref = ?', ref, one=True)['id']
+assert 'href="/product/twist-vase"' in c.get(f'/admin/orders/{oid}').get_data(as_text=True)
+# after ordering, the page hands over to WhatsApp with the order number, product name + id and total
+from urllib.parse import unquote  # noqa: E402
+page = buyer.get(f'/order/{ref}').get_data(as_text=True)
+wa = re.search(r'href="(https://wa\.me/[^"]+)"', page).group(1)
+assert wa.startswith('https://wa.me/971501234567?text=')        # already international: unchanged
+msg = unquote(wa.split('text=', 1)[1].replace('&amp;', '&'))
+assert ref in msg and 'Twist Vase' in msg and f'(ID {pid})' in msg and 'Total:' in msg and 'payment' in msg
+assert 'location.href' in page and 'wa-opened-' in page           # opens automatically, once per order
+assert [shop.wa_number(x) for x in ('98765 43210', '098765-43210', '+91 98765 43210', '+971 50 123 4567', '')] == \
+    ['919876543210', '919876543210', '919876543210', '971501234567', '']
 assert b'Only 1 left' in buyer.post('/checkout', data={**form, 'cart': json.dumps([{'id': pid, 'qty': 2}])}).data
 assert b'valid email' in buyer.post('/checkout', data={**form, 'email': 'x', 'cart': json.dumps([{'id': pid, 'qty': 1}])}).data
 assert b'cart is empty' in buyer.post('/checkout', data={**form, 'cart': 'garbage'}).data

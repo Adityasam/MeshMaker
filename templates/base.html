@@ -84,7 +84,7 @@
       <h4>Studio</h4>
       <a href="{{ url_for('custom') }}">Custom prints</a>
       {% if store.email %}<a href="mailto:{{ store.email }}">{{ store.email }}</a>{% endif %}
-      {% if store.whatsapp %}<a href="https://wa.me/{{ store.whatsapp|replace('+', '')|replace(' ', '') }}" target="_blank" rel="noopener">WhatsApp us</a>{% endif %}
+      {% if store.whatsapp %}<a href="https://wa.me/{{ store.whatsapp|wa }}" target="_blank" rel="noopener">WhatsApp us</a>{% endif %}
     </div>
     <div class="footer-bottom">
       <span>&copy; {{ now_year }} MeshMaker</span>

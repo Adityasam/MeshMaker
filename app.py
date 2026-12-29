@@ -12,6 +12,7 @@ import string
 import time
 from contextlib import closing
 from functools import wraps
+from urllib.parse import quote
 
 import click
 from flask import (Flask, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory,
@@ -34,7 +35,7 @@ DEFAULT_SETTINGS = {
     'currency': 'AED',
     'shipping_fee': '0',          # flat fee, in major units
     'free_shipping_over': '0',    # 0 = off
-    'whatsapp': '',               # e.g. 9715XXXXXXXX (digits only) -> "chat on WhatsApp" after checkout
+    'whatsapp': '',               # e.g. 9198XXXXXXXX; 10-digit numbers get +91 (wa_number) -> order chat on WhatsApp
     'email': '',
     'tagline': 'Designed with care. Printed layer by layer.',
 }
@@ -161,6 +162,29 @@ def to_minor(value):
     if not m:
         raise ValueError(value)
     return int(m.group(1)) * 100 + int((m.group(2) or '0').ljust(2, '0'))
+
+
+DEFAULT_COUNTRY_CODE = '91'   # the shop is in India: 10-digit numbers get +91
+
+
+@app.template_filter('wa')
+def wa_number(raw):
+    """Phone number as wa.me wants it: digits with the country code (98765 43210 / 098765... -> 9198765...)."""
+    digits = re.sub(r'\D', '', raw or '')
+    if len(digits) == 11 and digits.startswith('0'):
+        digits = digits[1:]
+    return DEFAULT_COUNTRY_CODE + digits if len(digits) == 10 else digits
+
+
+def order_whatsapp_text(o):
+    """Message the buyer sends us right after ordering: order number, products (name + id), total."""
+    lines = [f"Hi MeshMaker! I just placed order {o['ref']} and would like to pay.", '']
+    for i in o['items']:
+        extra = ', '.join(x for x in (i.get('color'), f"Qty {i['qty']}") if x)
+        lines.append(f"• {i['name']} (ID {i['id']}) — {extra} — {money(i['line'])}")
+    lines += ['', f"Total: {money(o['total'])}" + (' incl. delivery' if o['shipping'] else ' (free delivery)'),
+              f"Name: {o['name']}", '', 'Please share the payment details.']
+    return '\n'.join(lines)
 
 
 @app.template_filter('money')
@@ -550,8 +574,9 @@ def order_done(ref):
         abort(404)
     o = q('SELECT * FROM orders WHERE ref = ?', ref, one=True) or abort(404)
     o['items'] = json.loads(o['items'])
-    wa = re.sub(r'\D', '', settings()['whatsapp'])
-    return render_template('order_done.html', o=o, whatsapp=wa)
+    wa = wa_number(settings()['whatsapp'])
+    return render_template('order_done.html', o=o, whatsapp=wa,
+                           wa_url=f'https://wa.me/{wa}?text={quote(order_whatsapp_text(o))}' if wa else '')
 
 
 @app.route('/custom', methods=['GET', 'POST'])
@@ -874,8 +899,12 @@ def admin_order(oid):
             flash('Order updated.', 'ok')
         return redirect(url_for('admin_order', oid=oid))
     o['items'] = json.loads(o['items'])
+    for i in o['items']:   # link each line to the product as it is now (slug may have changed since the order)
+        p = q('SELECT slug, active FROM products WHERE id = ?', i['id'], one=True)
+        i['url'] = (url_for('product', slug=p['slug']) if p['active'] else url_for('admin_product_edit', pid=i['id'])) if p else None
+        i['hidden'] = bool(p and not p['active'])
     return render_template('admin/order.html', o=o, statuses=ORDER_STATUSES,
-                           whatsapp=re.sub(r'\D', '', o['phone']))
+                           whatsapp=wa_number(o['phone']))
 
 
 @app.route('/admin/requests', methods=['GET', 'POST'])

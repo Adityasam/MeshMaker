@@ -210,3 +210,6 @@ tr.is-hidden .thumb, tr.is-hidden td:nth-child(2) b, tr.is-hidden td:nth-child(3
 [data-theme="dark"] .pill.pending { background: rgba(247,56,3,.16); color: #ff9b70; }
 [data-theme="dark"] .pill.approved { background: rgba(25,179,155,.16); color: #4fd9c0; }
 [data-theme="dark"] .pill.rejected { background: rgba(255,255,255,.06); color: var(--muted); }
+
+.product-link { text-decoration: none; }
+.product-link:hover b { color: var(--accent); text-decoration: underline; }
